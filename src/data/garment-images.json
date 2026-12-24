@@ -1,0 +1,112 @@
+{
+  "bike-short": {
+    "src": "/garments/bike-short.webp",
+    "width": 389,
+    "height": 140,
+    "hang": {
+      "x": 0.509,
+      "y": 0.0643,
+      "span": 0.9357
+    }
+  },
+  "cropped-zip": {
+    "src": "/garments/cropped-zip.webp",
+    "width": 709,
+    "height": 454,
+    "hang": {
+      "x": 0.4351,
+      "y": 0.1476,
+      "span": 0.5317
+    }
+  },
+  "flare-jeans": {
+    "src": "/garments/flare-jeans.webp",
+    "width": 579,
+    "height": 667,
+    "hang": {
+      "x": 0.329,
+      "y": 0.0225,
+      "span": 0.6235
+    }
+  },
+  "fleece-hoodie": {
+    "src": "/garments/fleece-hoodie.webp",
+    "width": 509,
+    "height": 597,
+    "hang": {
+      "x": 0.4892,
+      "y": 0.0804,
+      "span": 0.5501
+    }
+  },
+  "fleece-wide-pant": {
+    "src": "/garments/fleece-wide-pant.webp",
+    "width": 429,
+    "height": 919,
+    "hang": {
+      "x": 0.5128,
+      "y": 0.0185,
+      "span": 0.8345
+    }
+  },
+  "half-zip-knit": {
+    "src": "/garments/half-zip-knit.webp",
+    "width": 419,
+    "height": 444,
+    "hang": {
+      "x": 0.4606,
+      "y": 0.1239,
+      "span": 0.5346
+    }
+  },
+  "heavy-tee": {
+    "src": "/garments/heavy-tee.webp",
+    "width": 441,
+    "height": 651,
+    "hang": {
+      "x": 0.534,
+      "y": 0.0553,
+      "span": 0.5329
+    }
+  },
+  "oversized-tee": {
+    "src": "/garments/oversized-tee.webp",
+    "width": 482,
+    "height": 577,
+    "hang": {
+      "x": 0.6307,
+      "y": 0.0971,
+      "span": 0.5228
+    }
+  },
+  "straight-jeans": {
+    "src": "/garments/straight-jeans.webp",
+    "width": 352,
+    "height": 558,
+    "hang": {
+      "x": 0.4517,
+      "y": 0.0251,
+      "span": 0.8523
+    }
+  },
+  "utility-chino": {
+    "src": "/garments/utility-chino.webp",
+    "width": 383,
+    "height": 720,
+    "hang": {
+      "x": 0.4987,
+      "y": 0.0208,
+      "span": 0.9556
+    }
+  },
+  "wide-trouser": {
+    "src": "/garments/wide-trouser.webp",
+    "width": 360,
+    "height": 854,
+    "hang": {
+      "x": 0.5181,
+      "y": 0.0199,
+      "span": 0.8194
+    }
+  }
+}

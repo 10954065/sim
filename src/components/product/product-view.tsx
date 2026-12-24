@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { useBag } from "@/components/bag/bag-provider";
 import { ArrowLeftIcon, ArrowRightIcon, BagIcon } from "@/components/ui/icons";
@@ -10,6 +9,7 @@ import type { Colorway, Product } from "@/data/catalog";
 import { cx } from "@/lib/cx";
 import { formatPrice } from "@/lib/catalog";
 import { GarmentShot } from "./garment-shot";
+import { HangingGarment, productHangLayout } from "./hanging-garment";
 import { TiltStage } from "./tilt-stage";
 
 type Neighbour = { slug: string; name: string };
@@ -23,13 +23,16 @@ type Props = {
 };
 
 const pad = (n: number): string => String(n).padStart(2, "0");
-const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+/** Width / height of the stage box the hanging garment must fit in. */
+const STAGE_ASPECT = 4 / 5;
 
 export function ProductView({ product, position, previous, next, looks }: Props) {
   const { add } = useBag();
   const [colorwayId, setColorwayId] = useState(product.colorways[0].id);
   const [size, setSize] = useState<string | null>(null);
   const colorway = product.colorways.find((c) => c.id === colorwayId) ?? product.colorways[0];
+  // Fit the hanging garment inside the stage: full width if it is wide, otherwise full height.
+  const stageWidthShare = Math.min(1, productHangLayout(product).aspect / STAGE_ASPECT) * 0.94;
 
   function handleAdd() {
     if (!size) return;
@@ -50,31 +53,22 @@ export function ProductView({ product, position, previous, next, looks }: Props)
         </div>
 
         <div className="relative mt-4 overflow-hidden rounded-[32px] bg-[radial-gradient(ellipse_at_50%_38%,#fbf8f3_0%,var(--color-paper-deep)_78%)] px-6 pt-8 pb-12 md:px-12">
-          <TiltStage className="mx-auto aspect-[4/5] w-full max-w-[min(560px,calc((100svh-17rem)*0.8))]">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.div
-                key={colorway.id}
-                className="absolute inset-0"
-                initial={{ opacity: 0, rotateY: -28, scale: 0.94 }}
-                animate={{ opacity: 1, rotateY: 0, scale: 1 }}
-                exit={{ opacity: 0, rotateY: 28, scale: 0.94 }}
-                transition={{ duration: 0.7, ease: EASE_OUT }}
-              >
-                <GarmentShot
-                  shot={colorway.shot}
-                  alt={`${product.name} in ${colorway.name}, worn by a model`}
-                  sizes="(max-width: 768px) 90vw, 45vw"
-                  className="absolute inset-0"
-                  isEager
-                />
-              </motion.div>
-            </AnimatePresence>
+          <TiltStage className="mx-auto flex aspect-[4/5] w-full max-w-[min(560px,calc((100svh-17rem)*0.8))] items-start justify-center pt-2">
+            <HangingGarment
+              product={product}
+              hex={colorway.hex}
+              alt={`${product.name} in ${colorway.name}`}
+              sizes="(max-width: 768px) 80vw, 440px"
+              isEager
+              className="mx-auto"
+              style={{ width: `${stageWidthShare * 100}%` }}
+            />
           </TiltStage>
           {product.colorways.length > 1 && (
             <ColorDots colorways={product.colorways} value={colorway.id} onChange={setColorwayId} />
           )}
           <p className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 text-xs whitespace-nowrap text-ink-faint">
-            Move to tilt · drag to swing
+            Drag to swing it on the hanger
           </p>
         </div>
       </div>

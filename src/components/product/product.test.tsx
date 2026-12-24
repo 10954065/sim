@@ -5,32 +5,7 @@ import { BagDrawer } from "@/components/bag/bag-drawer";
 import { BagProvider } from "@/components/bag/bag-provider";
 import { PRODUCTS } from "@/data/catalog";
 import { getProduct } from "@/lib/catalog";
-import { ProductCard } from "./product-card";
 import { ProductView } from "./product-view";
-import { ShopGrid } from "./shop-grid";
-
-describe("ProductCard", () => {
-  it("links to the product and lists its price and colors", () => {
-    const tee = getProduct("heavy-tee")!;
-    render(<ProductCard product={tee} />);
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/product/heavy-tee");
-    expect(screen.getByText("$38")).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "3 colors" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Heavyweight Tee in Black, worn by a model" })).toBeInTheDocument();
-  });
-});
-
-describe("ShopGrid", () => {
-  it("filters the grid by category", async () => {
-    render(<ShopGrid products={PRODUCTS} />);
-    expect(screen.getByText(`${PRODUCTS.length} pieces`)).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Tops" }));
-    const tops = PRODUCTS.filter((product) => product.category === "tops");
-    expect(screen.getByRole("button", { name: "Tops" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText(`${tops.length} pieces`)).toBeInTheDocument();
-  });
-});
 
 function renderProduct(slug: string) {
   const product = getProduct(slug)!;
@@ -56,6 +31,14 @@ describe("ProductView", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: "M" }));
     expect(screen.getByRole("button", { name: "Add to bag" })).toBeEnabled();
+  });
+
+  it("shows the garment on its own and recolors it for each colorway", async () => {
+    renderProduct("heavy-tee");
+    expect(screen.getByRole("img", { name: "Heavyweight Tee in Black" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Olive" }));
+    expect(screen.getByRole("img", { name: "Heavyweight Tee in Olive" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("garment-tint")[0]).toHaveStyle({ backgroundColor: "#5d5a3c" });
   });
 
   it("switches colors and adds the chosen color and size", async () => {

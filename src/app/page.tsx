@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { ModelLineup } from "@/components/lineup/model-lineup";
-import { ProductCard } from "@/components/product/product-card";
+import { Clothesline } from "@/components/product/clothesline";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { LOOKS, PRODUCTS } from "@/data/catalog";
-
-const FEATURED_COUNT = 8;
 
 const STEPS = [
   { title: "Browse the lineup", body: "Drag, scroll sideways or use the arrows to bring a model to the front." },
@@ -13,14 +11,12 @@ const STEPS = [
 ] as const;
 
 export default function HomePage() {
-  const featured = PRODUCTS.slice(0, FEATURED_COUNT);
-
   return (
     <>
       <ModelLineup />
 
-      <section aria-labelledby="pieces-title" className="mx-auto max-w-[1600px] px-5 py-24 md:px-10 md:py-32">
-        <div className="grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
+      <section aria-labelledby="pieces-title" className="py-24 md:py-32">
+        <div className="mx-auto grid max-w-[1600px] gap-8 px-5 md:grid-cols-[1fr_auto] md:items-end md:px-10">
           <h2 id="pieces-title" className="font-display text-[clamp(3rem,7vw,6.5rem)] leading-[0.9]">
             The pieces,
             <br />
@@ -34,13 +30,9 @@ export default function HomePage() {
             <ArrowRightIcon className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
         </div>
-        <ul className="mt-14 grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-4 md:gap-x-6">
-          {featured.map((product) => (
-            <li key={product.slug}>
-              <ProductCard product={product} />
-            </li>
-          ))}
-        </ul>
+        <div className="mt-10">
+          <Clothesline products={PRODUCTS} label="The pieces" />
+        </div>
       </section>
 
       <section aria-labelledby="how-title" className="border-t border-line">

@@ -78,3 +78,10 @@ test("an unknown product shows the not-found page", async ({ page }) => {
   await page.goto("/product/does-not-exist");
   await expect(page.getByRole("heading", { level: 1, name: "Nobody's standing here." })).toBeVisible();
 });
+
+test("picking a garment off the rail opens it on its hanger", async ({ page }) => {
+  await page.goto("/shop");
+  await page.getByRole("link", { name: "Fleece Hoodie, $88" }).click();
+  await expect(page).toHaveURL(/\/product\/fleece-hoodie$/);
+  await expect(page.getByRole("img", { name: "Fleece Hoodie in Cloud" })).toBeVisible();
+});

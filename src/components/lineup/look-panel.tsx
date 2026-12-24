@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useBag } from "@/components/bag/bag-provider";
-import { GarmentShot } from "@/components/product/garment-shot";
+import { GarmentImage } from "@/components/product/garment-image";
 import { CloseIcon, PlusIcon } from "@/components/ui/icons";
 import { SizePicker } from "@/components/ui/size-picker";
 import type { Look } from "@/data/catalog";
@@ -94,12 +94,9 @@ export function LookPanel({ look, position, total, onClose, shouldTakeFocus = tr
       <ul className="mt-6 space-y-5">
         {pieces.map(({ product, colorway }) => (
           <li key={product.slug} className="flex gap-4">
-            <GarmentShot
-              shot={colorway.shot}
-              alt=""
-              sizes="96px"
-              className="relative aspect-[4/5] w-[72px] shrink-0 rounded-2xl bg-paper-deep"
-            />
+            <div className="grid aspect-[4/5] w-[72px] shrink-0 place-items-center rounded-2xl bg-paper-deep p-2">
+              <GarmentImage productSlug={product.slug} hex={colorway.hex} alt="" sizes="72px" className="max-h-full w-full" />
+            </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
                 <Link href={`/product/${product.slug}`} className="truncate font-medium hover:underline">

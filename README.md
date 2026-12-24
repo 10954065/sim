@@ -5,8 +5,8 @@ A streetwear storefront built around a lineup of real models. The home page stan
 ## What's in it
 
 - **The lineup** (home page): seven cut-out model photos arranged in depth, with parallax that follows the pointer. Clicking the front model opens a "shop the look" panel listing every piece, its price and its sizes.
-- **Product pages**: each garment is shown on the model wearing it. The image floats, leans toward the pointer and swings like a hanger when dragged. The color dots switch to the model wearing that color.
-- **Shop page**: every piece, filterable by tops and bottoms.
+- **The rail** (shop page and home page): every piece hangs on its own hanger from a wire, with a paper price tag. Drag or scroll the rail sideways and the garments swing; hover one and it wobbles on its hook.
+- **Product pages**: the garment floats on its hanger and swings when dragged. The color dots recolor it in place, with a smooth fade between colors.
 - **Bag**: a slide-out bag that remembers its contents between visits and across tabs. Checkout is switched off; no payments are connected yet.
 
 ## Running it
@@ -27,6 +27,7 @@ npm run dev          # http://localhost:3000
 | `npm run test:e2e` | End-to-end tests in Chrome, desktop and mobile (Playwright) |
 | `npm run lint` / `npm run typecheck` | ESLint and TypeScript checks |
 | `npm run cutout` | Cuts the models out of their photos (see below) |
+| `npm run garments` | Lifts each garment off its model as a neutral grey image the site recolors |
 
 ## Changing the store
 
@@ -41,7 +42,10 @@ The current model photos are free stock photos from Unsplash, used as placeholde
 2. Put the photos in the project, for example `photos/look-01.jpg`.
 3. In `src/data/catalog.ts`, set that look's `photo.source` to the file path (for example `"photos/look-01.jpg"`) and update the credit.
 4. Run `npm run cutout`. It removes the background on your computer (nothing is uploaded) and writes a transparent image to `public/models/`.
-5. Adjust each product's `top` and `bottom` so the crop frames the garment.
+5. Run `npm run garments`. It finds each garment on its model, removes the person (an "invisible mannequin" shot) and writes `public/garments/`. Which model each garment is taken from can be changed at the top of `scripts/extract-garments.mts`.
+6. Adjust each product's `top` and `bottom` so the "worn by" crops frame the garment.
+
+For the best product shots, photograph each garment on its own too (on a hanger or a ghost mannequin, in white or light grey) and use those instead of the ones lifted off the models.
 
 ## Before going live
 

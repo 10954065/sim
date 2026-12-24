@@ -4,6 +4,7 @@ import {
   adjacentProducts,
   formatPrice,
   getColorway,
+  getGarmentImage,
   getLook,
   getModelImage,
   getProduct,
@@ -109,6 +110,24 @@ describe("getModelImage", () => {
 
   it("throws for a look without a cut-out", () => {
     expect(() => getModelImage("look-99")).toThrow(/look-99/);
+  });
+});
+
+describe("getGarmentImage", () => {
+  it("has a neutral garment cut-out with a hang point for every product", () => {
+    for (const product of PRODUCTS) {
+      const image = getGarmentImage(product.slug);
+      expect(image.src).toBe(`/garments/${product.slug}.webp`);
+      expect(image.width).toBeGreaterThan(0);
+      for (const value of [image.hang.x, image.hang.y, image.hang.span]) {
+        expect(value).toBeGreaterThanOrEqual(0);
+        expect(value).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it("throws for a product without a cut-out", () => {
+    expect(() => getGarmentImage("nope")).toThrow(/nope/);
   });
 });
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { GarmentShot } from "@/components/product/garment-shot";
+import { GarmentImage } from "@/components/product/garment-image";
 import { CloseIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
 import { formatPrice, getColorway, getProduct } from "@/lib/catalog";
 import { MAX_LINE_QUANTITY, lineKey, type CartLine } from "@/lib/cart";
@@ -160,12 +160,9 @@ function BagLine({ line, onQuantity, onRemove, onNavigate }: BagLineProps) {
 
   return (
     <li className="flex gap-4 py-5">
-      <GarmentShot
-        shot={colorway.shot}
-        alt=""
-        sizes="96px"
-        className="relative aspect-[4/5] w-20 shrink-0 rounded-xl bg-paper-deep"
-      />
+      <div className="grid aspect-[4/5] w-20 shrink-0 place-items-center rounded-xl bg-paper-deep p-2">
+        <GarmentImage productSlug={product.slug} hex={colorway.hex} alt="" sizes="80px" className="max-h-full w-full" />
+      </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-baseline justify-between gap-3">
           <Link href={`/product/${product.slug}`} onClick={onNavigate} className="truncate font-medium hover:underline">

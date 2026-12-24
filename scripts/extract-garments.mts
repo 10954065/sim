@@ -12,12 +12,13 @@
  * Face) finds the garment; background removal and segmentation run locally.
  */
 import { execFile } from "node:child_process";
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { pipeline, RawImage, type ImageSegmentationPipeline } from "@huggingface/transformers";
 import sharp from "sharp";
-import { LOOKS, PRODUCTS, type GarmentView, type Product } from "../src/data/catalog.ts";
+import { BASE_PRODUCTS, LOOKS, type GarmentView, type Product } from "../src/data/catalog.ts";
+import { parseProductSpec } from "../src/lib/product-spec.ts";
 import { ROOT, rasterImage, readRaster, type Raster } from "./lib/photos.mts";
 
 type Label = "Upper-clothes" | "Pants" | "Skirt" | "Dress" | "Belt";
@@ -39,6 +40,8 @@ interface GarmentImage {
   readonly width: number;
   readonly height: number;
   readonly hang: Hang;
+  readonly tint: boolean;
+  readonly tintMask?: string;
 }
 
 type GarmentViews = { front: GarmentImage; back?: GarmentImage };
@@ -48,6 +51,14 @@ const MANIFEST = join(ROOT, "src", "data", "garment-images.json");
 const SEGMENTATION_MODEL = "Xenova/segformer_b2_clothes";
 const TOP_LABELS: readonly Label[] = ["Upper-clothes"];
 const BOTTOM_LABELS: readonly Label[] = ["Pants", "Skirt", "Belt"];
+const PRODUCTS_DIR = join(ROOT, "products");
+const GENERATED = join(ROOT, "src", "data", "added-products.ts");
+/** A photo counts as "worn" when this share of the cut-out is a person's face, hair or limbs. */
+const PERSON_LABELS = new Set(["Face", "Hair", "Left-arm", "Right-arm", "Left-leg", "Right-leg"]);
+const PERSON_SHARE = 0.01;
+/** In a single-garment photo, recolor only the clothing when it covers this share of the cut-out. */
+const PARTIAL_TINT = [0.35, 0.96] as const;
+
 /** Never filled in: a face inside a hood is the hood's opening. Hair over a collar is painted over. */
 const OPEN_LABELS = new Set(["Face", "Sunglasses"]);
 const CLOSE_RADIUS = 0.006;
@@ -105,13 +116,19 @@ async function segment(segmenter: ImageSegmentationPipeline, person: Raster, lab
   const size = person.width * person.height;
   const target = new Uint8Array(size);
   const open = new Uint8Array(size);
+  let personPixels = 0;
   for (const { label, mask } of results) {
+    const isPerson = PERSON_LABELS.has(label ?? "");
     const into = labels.includes(label as Label) ? target : OPEN_LABELS.has(label ?? "") ? open : null;
-    if (!into) continue;
-    for (let i = 0; i < size; i++) if (mask.data[i * mask.channels] > 127) into[i] = 1;
+    for (let i = 0; i < size; i++) {
+      if (mask.data[i * mask.channels] <= 127) continue;
+      if (into) into[i] = 1;
+      if (isPerson && person.data[i * 4 + 3] > 32) personPixels++;
+    }
   }
-  if (!target.some((value) => value === 1)) throw new Error(`No ${labels.join("/")} found in the photo`);
-  return { target, open };
+  let opaque = 0;
+  for (let i = 0; i < size; i++) if (person.data[i * 4 + 3] > 32) opaque++;
+  return { target, open, personShare: personPixels / Math.max(1, opaque) };
 }
 
 function isPale(r: number, g: number, b: number): boolean {
@@ -314,6 +331,7 @@ function neutralize(rgba: Uint8ClampedArray, mask: Uint8Array): void {
     return 0.86 + 0.14 * Math.min(1, (l - mid) / Math.max(1, high - mid));
   };
   for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) continue;
     const v = Math.round(255 * map(0.2126 * rgba[i * 4] + 0.7152 * rgba[i * 4 + 1] + 0.0722 * rgba[i * 4 + 2]));
     rgba[i * 4] = v;
     rgba[i * 4 + 1] = v;
@@ -382,12 +400,19 @@ async function extract(
   const tuning = tuningFor(product);
   const isBottom = product.category === "bottoms";
   const person = await personFor(source);
-  const { target, open } = await segment(segmenter, person, tuning.labels);
-  const { mask, holes } = garmentMask(person, target, open, tuning, isBottom);
+  const { target, open, personShare } = await segment(segmenter, person, tuning.labels);
+  const isWorn = personShare >= PERSON_SHARE;
+  if (isWorn && !target.some((value) => value === 1)) throw new Error(`No ${tuning.labels.join("/")} found on the model`);
+  // Worn: lift the garment off the person. On its own: the whole cut-out is the garment (plus any hanger).
+  const { mask, holes } = isWorn
+    ? garmentMask(person, target, open, tuning, isBottom)
+    : singleGarmentMask(person);
 
   const rgba = Uint8ClampedArray.from(person.data);
-  inpaint(rgba, person.width, mask.map((value, i) => (value && !holes[i] ? 1 : 0)), holes);
-  neutralize(rgba, mask);
+  if (isWorn) inpaint(rgba, person.width, mask.map((value, i) => (value && !holes[i] ? 1 : 0)), holes);
+  const isTinted = product.recolor !== false;
+  const tintRegion = isTinted ? tintRegionFor(mask, target, isWorn) : null;
+  if (tintRegion) neutralize(rgba, tintRegion);
   for (let i = 0; i < mask.length; i++) {
     rgba[i * 4 + 3] = !mask[i] ? 0 : holes[i] ? 255 : person.data[i * 4 + 3];
   }
@@ -406,13 +431,97 @@ async function extract(
     .toBuffer({ resolveWithObject: true });
   const name = `${product.slug}-${view}`;
   await writeFile(join(OUTPUT_DIR, `${name}.webp`), output.data);
+  let tintMask: string | undefined;
+  if (tintRegion && tintRegion !== mask) {
+    const alpha = new Uint8ClampedArray(person.width * person.height * 4);
+    for (let i = 0; i < tintRegion.length; i++) {
+      alpha.fill(255, i * 4, i * 4 + 3);
+      alpha[i * 4 + 3] = tintRegion[i] ? 255 : 0;
+    }
+    await rasterImage({ data: alpha, width: person.width, height: person.height })
+      .extract(box)
+      .resize({ height: MAX_OUTPUT_HEIGHT, withoutEnlargement: true })
+      .webp({ quality: 80, alphaQuality: 90 })
+      .toFile(join(OUTPUT_DIR, `${name}-tint.webp`));
+    tintMask = `/garments/${name}-tint.webp`;
+  }
+  process.stdout.write(`  ${name}: ${isWorn ? "worn by a model" : "on its own"}${tintMask ? ", recoloring the garment only" : ""}\n`);
 
   if (debugDir) {
     await mkdir(debugDir, { recursive: true });
     await writeMask(join(debugDir, `${name}-mask.png`), mask, person.width, person.height);
     await writeMask(join(debugDir, `${name}-holes.png`), holes, person.width, person.height);
   }
-  return { src: `/garments/${name}.webp`, width: output.info.width, height: output.info.height, hang };
+  return {
+    src: `/garments/${name}.webp`,
+    width: output.info.width,
+    height: output.info.height,
+    hang,
+    tint: isTinted,
+    ...(tintMask ? { tintMask } : {}),
+  };
+}
+
+/** A garment photographed on its own: the cut-out minus stray specks, edges shaved by a pixel. */
+function singleGarmentMask(person: Raster): { mask: Uint8Array; holes: Uint8Array } {
+  const { data, width, height } = person;
+  const opaque = Uint8Array.from({ length: width * height }, (_, i) => (data[i * 4 + 3] >= 32 ? 1 : 0));
+  return { mask: morph(mainComponents(opaque, width, height), width, height, 1, false), holes: new Uint8Array(width * height) };
+}
+
+/**
+ * The pixels to recolor. Worn garments: all of them. Single garments: only what the
+ * segmenter calls clothing when the photo also shows a hanger or props, else everything.
+ */
+function tintRegionFor(mask: Uint8Array, clothing: Uint8Array, isWorn: boolean): Uint8Array {
+  if (isWorn) return mask;
+  let inMask = 0;
+  let clothed = 0;
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) continue;
+    inMask++;
+    if (clothing[i]) clothed++;
+  }
+  const share = clothed / Math.max(1, inMask);
+  if (share < PARTIAL_TINT[0] || share > PARTIAL_TINT[1]) return mask;
+  return Uint8Array.from(mask, (value, i) => (value && clothing[i] ? 1 : 0));
+}
+
+/** Garments added through products/<slug>/product.json. */
+async function loadAddedProducts(): Promise<Product[]> {
+  let folders: string[];
+  try {
+    // Folders starting with "_" (like _template) are examples, not products.
+    folders = (await readdir(PRODUCTS_DIR, { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory() && !entry.name.startsWith("_") && !entry.name.startsWith("."))
+      .map((entry) => entry.name);
+  } catch {
+    return [];
+  }
+  const taken = new Set(BASE_PRODUCTS.map((product) => product.slug));
+  const added: Product[] = [];
+  for (const folder of folders.sort()) {
+    const specFile = join(PRODUCTS_DIR, folder, "product.json");
+    let raw: unknown;
+    try {
+      raw = JSON.parse(await readFile(specFile, "utf8"));
+    } catch (error: unknown) {
+      throw new Error(`products/${folder}/product.json could not be read: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    const product = parseProductSpec(raw, folder);
+    if (taken.has(product.slug)) throw new Error(`products/${folder}: a product called "${product.slug}" already exists`);
+    taken.add(product.slug);
+    added.push(product);
+  }
+  return added;
+}
+
+async function writeAddedProducts(products: readonly Product[]): Promise<void> {
+  const header = `// Generated by \`npm run garments\` from the products/ folder. Do not edit by hand:
+// add or change a garment in products/<slug>/product.json and run the command again.
+import type { Product } from "./catalog.ts";
+`;
+  await writeFile(GENERATED, `${header}\nexport const ADDED_PRODUCTS: readonly Product[] = ${JSON.stringify(products, null, 2)};\n`);
 }
 
 async function main(): Promise<void> {
@@ -420,7 +529,10 @@ async function main(): Promise<void> {
   const value = (name: string) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
   const only = value("only");
   const debugDir = value("debug");
-  const products = PRODUCTS.filter((product) => !only || product.slug === only);
+  const added = await loadAddedProducts();
+  await writeAddedProducts(added);
+  const allProducts = [...BASE_PRODUCTS, ...added];
+  const products = allProducts.filter((product) => !only || product.slug === only);
   if (products.length === 0) throw new Error(`No product has the slug "${only}"`);
 
   await mkdir(OUTPUT_DIR, { recursive: true });
@@ -446,7 +558,7 @@ async function main(): Promise<void> {
     manifest = { ...manifest, [product.slug]: { front: views.front, ...(views.back ? { back: views.back } : {}) } };
   }
 
-  const known = new Set(PRODUCTS.map((product) => product.slug));
+  const known = new Set(allProducts.map((product) => product.slug));
   const sorted = Object.fromEntries(
     Object.entries(manifest)
       .filter(([slug]) => known.has(slug))

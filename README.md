@@ -29,6 +29,17 @@ npm run dev          # http://localhost:3000
 | `npm run cutout` | Cuts the models out of their photos (see below) |
 | `npm run garments` | Lifts each garment off its photos (front and back) as neutral grey images the site recolors |
 
+## Adding garments
+
+Any garment can be added, not just the ones the lineup models wear: single pieces
+photographed on their own (on a hanger, flat, on a ghost mannequin) or worn by a model.
+Put a front photo (and a back photo, if you have one) with a short `product.json` in a
+folder under `products/`, then run `npm run garments`. The garment engine detects
+whether a person is in the photo, cuts the garment out, prepares it for live recoloring,
+works out where its hanger goes and adds the product to the shop, where it hangs on the
+clothesline, swings, tilts and turns around like every other piece.
+Step-by-step guide and template: [`products/README.md`](products/README.md).
+
 ## Changing the store
 
 - **Name and tagline**: `src/config/brand.ts`.

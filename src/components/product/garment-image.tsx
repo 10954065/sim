@@ -22,7 +22,8 @@ type Props = {
  */
 export function GarmentImage({ productSlug, hex, alt, sizes, className, style, isEager = false, view = "front" }: Props) {
   const image = getGarmentImage(productSlug, view);
-  const mask = `url(${image.src})`;
+  const isTinted = image.tint !== false;
+  const mask = `url(${image.tintMask ?? image.src})`;
 
   return (
     <div
@@ -39,6 +40,7 @@ export function GarmentImage({ productSlug, hex, alt, sizes, className, style, i
         draggable={false}
         className="pointer-events-none absolute inset-0 h-full w-full select-none"
       />
+      {isTinted && (
       <span
         aria-hidden="true"
         data-testid="garment-tint"
@@ -51,6 +53,7 @@ export function GarmentImage({ productSlug, hex, alt, sizes, className, style, i
           WebkitMaskSize: "100% 100%",
         }}
       />
+      )}
     </div>
   );
 }

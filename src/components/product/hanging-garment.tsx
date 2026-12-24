@@ -109,6 +109,7 @@ export function HangingGarment({
   const gradientId = useId();
   const kind = hangerKindFor(product);
   const layout = productHangLayout(product, view);
+  const isHangerShown = hasHanger && product.hanger !== false;
   const hanger = (
     <div
       className="pointer-events-none absolute"
@@ -120,7 +121,7 @@ export function HangingGarment({
 
   return (
     <div className={cx("relative", className)} style={{ aspectRatio: String(layout.aspect), ...style }}>
-      {hasHanger && kind === "shoulder" && hanger}
+      {isHangerShown && kind === "shoulder" && hanger}
       <GarmentImage
         productSlug={product.slug}
         hex={hex}
@@ -131,7 +132,7 @@ export function HangingGarment({
         className="absolute inset-x-0"
         style={{ top: pct(layout.garment.top), height: pct(layout.garment.height) }}
       />
-      {hasHanger && kind === "clip" && hanger}
+      {isHangerShown && kind === "clip" && hanger}
       {hasTag && (
         <div
           aria-hidden="true"

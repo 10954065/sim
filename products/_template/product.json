@@ -1,0 +1,20 @@
+{
+  "name": "Garment Name",
+  "category": "tops",
+  "price": 88,
+  "description": "One or two sentences about the piece.",
+  "details": ["Fabric and weight", "Fit", "Care"],
+  "colors": [
+    { "name": "Bone", "hex": "#e4ddcf" },
+    { "name": "Ink", "hex": "#1d2433" }
+  ],
+  "sizes": [
+    { "label": "S", "fit": "Chest 52 cm · Length 70 cm" },
+    { "label": "M", "fit": "Chest 55 cm · Length 72 cm" },
+    { "label": "L", "fit": "Chest 58 cm · Length 74 cm" },
+    { "label": "XL", "fit": "Chest 61 cm · Length 76 cm" }
+  ],
+  "photos": { "front": "front.jpg", "back": "back.jpg" },
+  "recolor": true,
+  "hanger": true
+}

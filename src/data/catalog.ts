@@ -6,9 +6,13 @@
  * scripts/extract-garments.mts lifts the garment from; the site recolors it
  * for every colorway.
  *
- * The cutout script imports this file with Node's type stripping, so keep it
- * self-contained: no imports and only erasable TypeScript syntax (no enums).
+ * Garments added through the products/ folder are generated into
+ * added-products.ts by `npm run garments` and merged in below.
+ *
+ * The asset scripts import this file with Node's type stripping, so keep it free
+ * of path aliases (relative .ts imports only) and use only erasable TypeScript syntax.
  */
+import { ADDED_PRODUCTS } from "./added-products.ts";
 
 export type Category = "tops" | "bottoms";
 
@@ -40,6 +44,10 @@ export interface Product {
   readonly colorways: readonly Colorway[];
   readonly sizes: readonly SizeOption[];
   readonly photos: { readonly front: GarmentPhoto; readonly back?: GarmentPhoto };
+  /** false keeps the photo's own colors (prints, patterns); colorways then only name the color. */
+  readonly recolor?: boolean;
+  /** false when the photo already shows its own hanger, so none is drawn. */
+  readonly hanger?: boolean;
 }
 
 export interface PhotoCredit {
@@ -101,7 +109,8 @@ const waistSizes = (firstWaist: number, detail: (i: number) => string): readonly
 const letterWaistSizes = (detail: (i: number) => string): readonly SizeOption[] =>
   ["XS", "S", "M", "L"].map((label, i) => ({ label, fit: `Waist ${62 + i * 5} cm · ${detail(i)}` }));
 
-export const PRODUCTS: readonly Product[] = [
+/** Products defined here; see PRODUCTS for the full list including added garments. */
+export const BASE_PRODUCTS: readonly Product[] = [
   {
     slug: "heavy-tee",
     name: "Heavyweight Tee",
@@ -256,6 +265,8 @@ export const PRODUCTS: readonly Product[] = [
     sizes: letterWaistSizes((i) => `Inseam ${78 + i} cm`),
   },
 ];
+
+export const PRODUCTS: readonly Product[] = [...BASE_PRODUCTS, ...ADDED_PRODUCTS];
 
 const unsplash = (
   id: string,

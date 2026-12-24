@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# STANDSTILL
 
-## Getting Started
+A streetwear storefront built around a lineup of real models. The home page stands every look in a row with depth: the model at the front is sharp and full size, the others step back, shrink, blur and turn toward the centre. Drag, scroll sideways or use the arrows to bring someone forward, then click them to shop the look.
 
-First, run the development server:
+## What's in it
+
+- **The lineup** (home page): seven cut-out model photos arranged in depth, with parallax that follows the pointer. Clicking the front model opens a "shop the look" panel listing every piece, its price and its sizes.
+- **Product pages**: each garment is shown on the model wearing it. The image floats, leans toward the pointer and swings like a hanger when dragged. The color dots switch to the model wearing that color.
+- **Shop page**: every piece, filterable by tops and bottoms.
+- **Bag**: a slide-out bag that remembers its contents between visits and across tabs. Checkout is switched off; no payments are connected yet.
+
+## Running it
+
+Requires Node.js 22 or newer.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm test` | Unit and component tests (Vitest) |
+| `npm run test:coverage` | The same, with a coverage report |
+| `npm run test:e2e` | End-to-end tests in Chrome, desktop and mobile (Playwright) |
+| `npm run lint` / `npm run typecheck` | ESLint and TypeScript checks |
+| `npm run cutout` | Cuts the models out of their photos (see below) |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Changing the store
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Name and tagline**: `src/config/brand.ts`.
+- **Products and looks**: `src/data/catalog.ts`. Each look is one model photo. Each product color points at the look whose model wears it, plus the slice of the photo (`top` and `bottom`, from 0 at the head to 1 at the feet) that frames the garment.
 
-## Learn More
+### Using your own photos
 
-To learn more about Next.js, take a look at the following resources:
+The current model photos are free stock photos from Unsplash, used as placeholders. Replace them with your own photoshoot before selling:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Shoot each outfit full length, head to toe, on a plain background.
+2. Put the photos in the project, for example `photos/look-01.jpg`.
+3. In `src/data/catalog.ts`, set that look's `photo.source` to the file path (for example `"photos/look-01.jpg"`) and update the credit.
+4. Run `npm run cutout`. It removes the background on your computer (nothing is uploaded) and writes a transparent image to `public/models/`.
+5. Adjust each product's `top` and `bottom` so the crop frames the garment.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Before going live
 
-## Deploy on Vercel
+- Replace the placeholder model photos with your own, and the product descriptions and measurements with real ones.
+- Connect a store platform and a payment provider, then enable checkout in `src/components/bag/bag-drawer.tsx`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Photo credits
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Model photos are from [Unsplash](https://unsplash.com) under the Unsplash License, by Minimalism, janilson furtado, Anton K Wibowo, Mediamodifier, Alexis Maxell, Or Hakim and Sẹ́gun Toríọlá. Links to each photo are in `src/data/catalog.ts` and in the site footer.

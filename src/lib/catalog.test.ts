@@ -7,7 +7,7 @@ import {
   getLook,
   getModelImage,
   getProduct,
-  lookPricing,
+  lookTotalCents,
   looksWithProduct,
   productPosition,
   resolveLook,
@@ -135,8 +135,8 @@ describe("resolveLook", () => {
   });
 });
 
-describe("lookPricing", () => {
-  it("sums the pieces and applies the bundle discount, rounded to whole dollars", () => {
+describe("lookTotalCents", () => {
+  it("adds up the price of every piece", () => {
     const look: Look = {
       ...LOOKS[0],
       pieces: [
@@ -144,8 +144,7 @@ describe("lookPricing", () => {
         { productSlug: "straight-jeans", colorwayId: "black" },
       ],
     };
-    // 38 + 98 = 136, minus 10% = 122.40, rounded to 122.
-    expect(lookPricing(look)).toEqual({ fullCents: 13600, bundleCents: 12200, savingsCents: 1400 });
+    expect(lookTotalCents(look)).toBe(3800 + 9800);
   });
 });
 

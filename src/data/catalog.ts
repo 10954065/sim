@@ -66,9 +66,6 @@ export interface Look {
   readonly pieces: readonly LookPiece[];
 }
 
-/** Discount for buying every piece of a look together. */
-export const BUNDLE_DISCOUNT = 0.1;
-
 const shot = (lookId: string, frame: { top: number; bottom: number }): ProductShot => ({
   lookId,
   ...frame,
@@ -99,7 +96,7 @@ export const PRODUCTS: readonly Product[] = [
     details: ["240 gsm combed cotton", "Regular fit", "Pre-shrunk", "Machine wash cold"],
     colorways: [
       { id: "black", name: "Black", hex: "#1f1f21", shot: shot("look-01", { top: 0.13, bottom: 0.56 }) },
-      { id: "olive", name: "Olive", hex: "#5d5a3c", shot: shot("look-02", { top: 0.13, bottom: 0.54 }) },
+      { id: "olive", name: "Olive", hex: "#5d5a3c", shot: shot("look-02", { top: 0.15, bottom: 0.55 }) },
       { id: "navy", name: "Navy", hex: "#1d2433", shot: shot("look-06", { top: 0.13, bottom: 0.58 }) },
     ],
     sizes: topSizes([
@@ -161,7 +158,7 @@ export const PRODUCTS: readonly Product[] = [
     priceCents: 7800,
     description: "A cropped zip-up in soft fleece with a deep collar and dropped sleeves.",
     details: ["320 gsm cotton fleece", "Cropped, boxy fit", "Two-way zip", "Machine wash cold"],
-    colorways: [{ id: "candy", name: "Candy", hex: "#e3639c", shot: shot("look-07", { top: 0.12, bottom: 0.47 }) }],
+    colorways: [{ id: "candy", name: "Candy", hex: "#e3639c", shot: shot("look-07", { top: 0.1, bottom: 0.6 }) }],
     sizes: topSizes([
       [54, 44],
       [57, 46],
@@ -178,7 +175,7 @@ export const PRODUCTS: readonly Product[] = [
     details: ["13 oz cotton denim", "Straight leg, mid rise", "Five pockets", "Wash inside out"],
     colorways: [
       { id: "black", name: "Black", hex: "#232326", shot: shot("look-01", { top: 0.49, bottom: 1 }) },
-      { id: "indigo", name: "Indigo", hex: "#2e4d73", shot: shot("look-06", { top: 0.49, bottom: 1 }) },
+      { id: "indigo", name: "Indigo", hex: "#2e4d73", shot: shot("look-06", { top: 0.49, bottom: 0.93 }) },
     ],
     sizes: waistSizes(72, (i) => `Inseam ${80 + i} cm`),
   },
@@ -189,7 +186,7 @@ export const PRODUCTS: readonly Product[] = [
     priceCents: 9200,
     description: "Washed cotton chinos with a relaxed thigh and a tapered, cuffed ankle.",
     details: ["Washed cotton twill", "Relaxed taper", "Elastic back waist", "Machine wash cold"],
-    colorways: [{ id: "rust", name: "Rust", hex: "#9a5a34", shot: shot("look-02", { top: 0.46, bottom: 1 }) }],
+    colorways: [{ id: "rust", name: "Rust", hex: "#9a5a34", shot: shot("look-02", { top: 0.46, bottom: 0.9 }) }],
     sizes: waistSizes(74, (i) => `Inseam ${76 + i} cm`),
   },
   {
@@ -199,7 +196,7 @@ export const PRODUCTS: readonly Product[] = [
     priceCents: 10400,
     description: "High-rise jeans, fitted through the knee and flared to a long hem.",
     details: ["Stretch cotton denim", "High rise, flared leg", "Five pockets", "Wash inside out"],
-    colorways: [{ id: "light-wash", name: "Light Wash", hex: "#8ea3bd", shot: shot("look-03", { top: 0.37, bottom: 1 }) }],
+    colorways: [{ id: "light-wash", name: "Light Wash", hex: "#8ea3bd", shot: shot("look-03", { top: 0.37, bottom: 0.92 }) }],
     sizes: letterWaistSizes((i) => `Leg opening ${26 + i} cm`),
   },
   {
@@ -209,7 +206,7 @@ export const PRODUCTS: readonly Product[] = [
     priceCents: 3400,
     description: "Mid-thigh shorts in a firm rib that holds its shape.",
     details: ["Cotton and elastane rib", "High waist", "Mid-thigh length", "Machine wash cold"],
-    colorways: [{ id: "black", name: "Black", hex: "#222224", shot: shot("look-04", { top: 0.47, bottom: 0.67 }) }],
+    colorways: [{ id: "black", name: "Black", hex: "#222224", shot: shot("look-04", { top: 0.44, bottom: 0.8 }) }],
     sizes: letterWaistSizes((i) => `Inseam ${17 + i} cm`),
   },
   {

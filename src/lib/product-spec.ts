@@ -12,10 +12,17 @@ const PHOTO = /^(?:pexels:\d{4,12}|unsplash:[A-Za-z0-9_-]{6,20}|[A-Za-z0-9][A-Za
 const MAX_COLORS = 8;
 const MAX_DETAILS = 8;
 
+const trueToSize = (labels: readonly string[]): readonly SizeOption[] =>
+  labels.map((label) => ({ label, fit: "True to size" }));
+
 const DEFAULT_SIZES: Readonly<Record<Category, readonly SizeOption[]>> = {
-  tops: ["S", "M", "L", "XL"].map((label) => ({ label, fit: "True to size" })),
-  bottoms: ["28", "30", "32", "34"].map((label) => ({ label, fit: "True to size" })),
+  tops: trueToSize(["S", "M", "L", "XL"]),
+  bottoms: trueToSize(["28", "30", "32", "34"]),
+  dresses: trueToSize(["XS", "S", "M", "L"]),
 };
+
+const isCategory = (value: unknown): value is Category =>
+  typeof value === "string" && Object.hasOwn(DEFAULT_SIZES, value);
 
 type Json = Record<string, unknown>;
 
@@ -91,8 +98,8 @@ export function parseProductSpec(raw: unknown, slug: string): Product {
 
   const problems: string[] = [];
   const name = text(raw.name, "name", 60, problems);
-  const category: Category = raw.category === "bottoms" ? "bottoms" : "tops";
-  if (raw.category !== "tops" && raw.category !== "bottoms") problems.push(`"category" must be "tops" or "bottoms"`);
+  const category: Category = isCategory(raw.category) ? raw.category : "tops";
+  if (!isCategory(raw.category)) problems.push(`"category" must be "tops", "bottoms" or "dresses"`);
   const isValidPrice = typeof raw.price === "number" && raw.price > 0 && raw.price < 100_000;
   if (!isValidPrice) problems.push(`"price" must be a price in dollars, like 88`);
   const description = text(raw.description, "description", 400, problems);

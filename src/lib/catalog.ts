@@ -1,6 +1,8 @@
 import {
+  CATEGORIES,
   LOOKS,
   PRODUCTS,
+  type Category,
   type Colorway,
   type GarmentView,
   type Look,
@@ -10,6 +12,11 @@ import {
 import garmentImages from "@/data/garment-images.json";
 import modelImages from "@/data/model-images.json";
 import type { GarmentGeometry } from "./hanging";
+
+/** The name a category goes by on the site, e.g. "Trousers & skirts". */
+export function categoryLabel(category: Category): string {
+  return CATEGORIES.find((entry) => entry.id === category)?.label ?? category;
+}
 
 export interface ResolvedPiece {
   readonly product: Product;

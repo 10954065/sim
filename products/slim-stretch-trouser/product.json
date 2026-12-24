@@ -1,0 +1,52 @@
+{
+  "name": "Slim Stretch Trouser",
+  "category": "bottoms",
+  "price": 98,
+  "description": "A slim, high-rise trouser in stretch cotton that holds its shape from waist to ankle.",
+  "details": [
+    "Stretch cotton sateen",
+    "High rise, slim leg",
+    "Zip fly",
+    "Machine wash cold"
+  ],
+  "colors": [
+    {
+      "name": "Cognac",
+      "hex": "#8a4a22"
+    },
+    {
+      "name": "Black",
+      "hex": "#222124"
+    },
+    {
+      "name": "Stone",
+      "hex": "#b9ad97"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Waist 62 cm · Inseam 74 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Waist 67 cm · Inseam 75 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Waist 72 cm · Inseam 76 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Waist 77 cm · Inseam 77 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:39457749"
+  },
+  "credit": {
+    "photographer": "Engin Akyurt",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/39457749/"
+  }
+}

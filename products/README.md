@@ -12,15 +12,17 @@ their own (on a hanger, flat, on a ghost mannequin) and for garments worn by a m
    garment, and show the whole piece. A photo of the back makes the Front / Back
    turn appear on the product page.
 3. Edit `product.json`:
-   - `category`: `"tops"` (shoulder hanger) or `"bottoms"` (clip hanger).
+   - `category`: `"tops"` for shirts, blouses, knits and jackets (shoulder hanger),
+     `"bottoms"` for trousers, jeans and skirts (clip hanger), or `"dresses"` (shoulder hanger).
    - `price`: in dollars.
    - `colors`: every color you sell. With `"recolor": true` the site recolors one
      photo into each of them, so a white or light grey garment photographs best.
    - `"recolor": false` keeps the photo's own colors, for prints, patterns and
      multicolor pieces. List just the one color it comes in.
    - `"hanger": false` if the photo already shows the garment on a hanger, so the
-     site does not draw a second one. Only the garment is recolored, not the hanger.
-   - `sizes` is optional; leave it out for S–XL (tops) or 28–34 (bottoms).
+     site does not draw a second one: the garment swings from the photo's own hook.
+     Only the garment is recolored, not the hanger.
+   - `sizes` is optional; leave it out for S–XL (tops), 28–34 (bottoms) or XS–L (dresses).
    - Photos can also be free stock photos by id, like `"pexels:1234567"`; add a
      `credit` with `photographer`, `site` and `url` so the site credits them.
 4. Run `npm run garments`. It checks `product.json` and explains any problem, cuts the

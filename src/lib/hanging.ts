@@ -4,7 +4,10 @@
  * whole thing scales with plain CSS percentages.
  */
 
-export type HangerKind = "shoulder" | "clip";
+/** A hanger the site draws: shoulder for tops and dresses, clip for bottoms. */
+export type DrawnHanger = "shoulder" | "clip";
+/** "own" when the photo already shows the garment on its hanger, hook at the top of the image. */
+export type HangerKind = DrawnHanger | "own";
 
 export interface GarmentGeometry {
   readonly width: number;
@@ -32,7 +35,20 @@ export const HANGERS = {
   clip: { viewWidth: 120, viewHeight: 62, hookTop: 1.5, line: 42, spanScale: 1.06 },
 } as const;
 
+/** The photo's own hanger: the hook is the top of the image, so the box is just the photo. */
+function ownHangerLayout(image: GarmentGeometry): HangLayout {
+  const { x, y, span } = image.hang;
+  return {
+    aspect: image.width / image.height,
+    garment: { top: 0, height: 1 },
+    hanger: { left: x - span / 2, top: y, width: span },
+    origin: { x, y: 0 },
+    tag: { left: x + span * 0.42, top: y },
+  };
+}
+
 export function hangLayout(image: GarmentGeometry, kind: HangerKind): HangLayout {
+  if (kind === "own") return ownHangerLayout(image);
   const spec = HANGERS[kind];
   // Work in units of the garment's width.
   const garmentHeight = image.height / image.width;

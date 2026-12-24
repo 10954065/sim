@@ -1,0 +1,46 @@
+{
+  "name": "Peacock Satin Skirt",
+  "category": "bottoms",
+  "price": 88,
+  "description": "A satin mini skirt in a vivid peacock feather print.",
+  "details": [
+    "Satin",
+    "Mini length",
+    "Side zip",
+    "Hand wash cold"
+  ],
+  "colors": [
+    {
+      "name": "Peacock",
+      "hex": "#1e7f86"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Waist 62 cm · Length 42 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Waist 67 cm · Length 43 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Waist 72 cm · Length 44 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Waist 77 cm · Length 45 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:19895985"
+  },
+  "credit": {
+    "photographer": "Marcelo Verfe",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/19895985/"
+  },
+  "recolor": false,
+  "hanger": false
+}

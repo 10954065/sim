@@ -1,0 +1,45 @@
+{
+  "name": "Floral Midi Skirt",
+  "category": "bottoms",
+  "price": 92,
+  "description": "A full, gathered midi skirt in a blue and white floral print with a border hem.",
+  "details": [
+    "Cotton voile",
+    "Elastic waist",
+    "Fully lined",
+    "Machine wash cold"
+  ],
+  "colors": [
+    {
+      "name": "Delft Blue",
+      "hex": "#2e4f8c"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Waist 62 cm · Length 74 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Waist 67 cm · Length 75 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Waist 72 cm · Length 76 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Waist 77 cm · Length 77 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:39457731"
+  },
+  "credit": {
+    "photographer": "Engin Akyurt",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/39457731/"
+  },
+  "recolor": false
+}

@@ -8,7 +8,7 @@ import { ArrowLeftIcon, ArrowRightIcon, BagIcon } from "@/components/ui/icons";
 import { SizePicker } from "@/components/ui/size-picker";
 import type { Colorway, GarmentView, Product } from "@/data/catalog";
 import { cx } from "@/lib/cx";
-import { formatPrice, hasBackView, productPhotoCredits } from "@/lib/catalog";
+import { categoryLabel, formatPrice, hasBackView, productPhotoCredits } from "@/lib/catalog";
 import { GarmentShot } from "./garment-shot";
 import { HangingGarment, productHangLayout } from "./hanging-garment";
 import { TiltStage } from "./tilt-stage";
@@ -120,7 +120,7 @@ export function ProductView({ product, position, previous, next, looks }: Props)
 
       <div className="flex flex-col md:pt-10">
         <p className="text-xs tracking-[0.22em] text-ink-soft uppercase">
-          {product.category === "tops" ? "Tops" : "Bottoms"}
+          {categoryLabel(product.category)}
         </p>
         <h1 className="mt-3 font-display text-[clamp(3rem,6vw,5.5rem)] leading-[0.92]">{product.name}</h1>
         <p className="mt-5 text-2xl tabular-nums">{formatPrice(product.priceCents)}</p>

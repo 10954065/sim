@@ -1,0 +1,52 @@
+{
+  "name": "High-Waist Tailored Trouser",
+  "category": "bottoms",
+  "price": 128,
+  "description": "A high-waisted trouser in a fluid twill, with a button tab, slant pockets and a straight, full-length leg.",
+  "details": [
+    "Viscose twill",
+    "High rise, straight leg",
+    "Button tab waist",
+    "Machine wash cold"
+  ],
+  "colors": [
+    {
+      "name": "Tomato",
+      "hex": "#c8473a"
+    },
+    {
+      "name": "Camel",
+      "hex": "#b08356"
+    },
+    {
+      "name": "Black",
+      "hex": "#1f1e21"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Waist 62 cm · Inseam 78 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Waist 67 cm · Inseam 79 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Waist 72 cm · Inseam 80 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Waist 77 cm · Inseam 81 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:39457747"
+  },
+  "credit": {
+    "photographer": "Engin Akyurt",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/39457747/"
+  }
+}

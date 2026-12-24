@@ -1,0 +1,54 @@
+{
+  "name": "Crimson Day Dress",
+  "category": "dresses",
+  "price": 148,
+  "description": "A light chiffon day dress with cap sleeves, a gathered waist and a ruffled hem.",
+  "details": [
+    "Lined chiffon",
+    "Gathered waist",
+    "Ruffled hem",
+    "Hand wash cold"
+  ],
+  "colors": [
+    {
+      "name": "Crimson",
+      "hex": "#b3172c"
+    },
+    {
+      "name": "Midnight",
+      "hex": "#1c2236"
+    },
+    {
+      "name": "Emerald",
+      "hex": "#1d5c46"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Bust 82 cm · Waist 64 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Bust 87 cm · Waist 69 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Bust 92 cm · Waist 74 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Bust 97 cm · Waist 79 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:19895956"
+  },
+  "credit": {
+    "photographer": "Marcelo Verfe",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/19895956/"
+  },
+  "recolor": true,
+  "hanger": false
+}

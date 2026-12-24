@@ -39,6 +39,12 @@ describe("parseProductSpec", () => {
     expect(product.photos.back).toBeUndefined();
   });
 
+  it("accepts dresses, with letter sizes by default", () => {
+    const product = parseProductSpec({ ...valid, category: "dresses" }, "slip-dress");
+    expect(product.category).toBe("dresses");
+    expect(product.sizes.map((size) => size.label)).toEqual(["XS", "S", "M", "L"]);
+  });
+
   it("keeps photo colors and hides the drawn hanger when asked", () => {
     const product = parseProductSpec({ ...valid, recolor: false, hanger: false }, "printed-tee");
     expect(product.recolor).toBe(false);

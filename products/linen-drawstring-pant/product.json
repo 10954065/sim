@@ -1,0 +1,52 @@
+{
+  "name": "Linen Drawstring Pant",
+  "category": "bottoms",
+  "price": 84,
+  "description": "Light linen-blend trousers with a paperbag drawstring waist and a cropped, wide leg.",
+  "details": [
+    "Linen and viscose",
+    "Paperbag waist",
+    "Wide, cropped leg",
+    "Machine wash cold"
+  ],
+  "colors": [
+    {
+      "name": "Mint",
+      "hex": "#a8cbb7"
+    },
+    {
+      "name": "White",
+      "hex": "#f1efe9"
+    },
+    {
+      "name": "Clay",
+      "hex": "#b9775a"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Waist 62 cm · Inseam 68 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Waist 67 cm · Inseam 69 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Waist 72 cm · Inseam 70 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Waist 77 cm · Inseam 71 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:39457558"
+  },
+  "credit": {
+    "photographer": "Engin Akyurt",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/39457558/"
+  }
+}

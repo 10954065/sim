@@ -1,0 +1,46 @@
+{
+  "name": "Halter Print Dress",
+  "category": "dresses",
+  "price": 152,
+  "description": "A halter-neck dress in a bold saffron and grey print, tied at the waist.",
+  "details": [
+    "Silky twill",
+    "Halter neck",
+    "Self-tie waist",
+    "Hand wash cold"
+  ],
+  "colors": [
+    {
+      "name": "Saffron Print",
+      "hex": "#d9b52a"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Bust 82 cm · Waist 64 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Bust 87 cm · Waist 69 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Bust 92 cm · Waist 74 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Bust 97 cm · Waist 79 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:19895977"
+  },
+  "credit": {
+    "photographer": "Marcelo Verfe",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/19895977/"
+  },
+  "recolor": false,
+  "hanger": false
+}

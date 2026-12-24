@@ -1,0 +1,52 @@
+{
+  "name": "Pressed Tapered Trouser",
+  "category": "bottoms",
+  "price": 118,
+  "description": "A wool-blend trouser with a sharp pressed crease, tapering to a cropped ankle.",
+  "details": [
+    "Wool blend",
+    "Mid rise, tapered leg",
+    "Pressed crease",
+    "Dry clean"
+  ],
+  "colors": [
+    {
+      "name": "Charcoal",
+      "hex": "#4a4c52"
+    },
+    {
+      "name": "Navy",
+      "hex": "#232a3d"
+    },
+    {
+      "name": "Camel",
+      "hex": "#a8835a"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Waist 62 cm · Inseam 76 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Waist 67 cm · Inseam 77 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Waist 72 cm · Inseam 78 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Waist 77 cm · Inseam 79 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:15221657"
+  },
+  "credit": {
+    "photographer": "Александр Слесарев",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/15221657/"
+  }
+}

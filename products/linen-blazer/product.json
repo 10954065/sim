@@ -1,0 +1,57 @@
+{
+  "name": "Linen Blazer",
+  "category": "tops",
+  "price": 198,
+  "description": "A single-breasted blazer in a washed linen blend, with notch lapels and flap pockets.",
+  "details": [
+    "Linen and cotton",
+    "Half lined",
+    "Two-button front",
+    "Dry clean"
+  ],
+  "colors": [
+    {
+      "name": "Sand",
+      "hex": "#d9c7a8"
+    },
+    {
+      "name": "Navy",
+      "hex": "#232a3d"
+    },
+    {
+      "name": "Olive",
+      "hex": "#5b5a3e"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Chest 48 cm · Length 68 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Chest 51 cm · Length 70 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Chest 54 cm · Length 72 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Chest 57 cm · Length 74 cm"
+    },
+    {
+      "label": "XL",
+      "fit": "Chest 60 cm · Length 76 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:32427323"
+  },
+  "credit": {
+    "photographer": "Alexander Mass",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/32427323/"
+  },
+  "hanger": false
+}

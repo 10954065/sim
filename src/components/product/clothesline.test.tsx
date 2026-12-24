@@ -5,6 +5,7 @@ import { PRODUCTS } from "@/data/catalog";
 import { formatPrice } from "@/lib/catalog";
 import { Clothesline } from "./clothesline";
 import { GarmentImage } from "./garment-image";
+import { hangerKindFor } from "./hanging-garment";
 
 describe("Clothesline", () => {
   it("hangs every product as a link to its page, named with its price", () => {
@@ -38,6 +39,21 @@ describe("Clothesline", () => {
     fireEvent.pointerUp(rail, { pointerType: "mouse", clientX: 200 });
     fireEvent.click(firstLink);
     expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe("hangerKindFor", () => {
+  const product = PRODUCTS[0];
+
+  it("hangs tops and dresses from the shoulders and bottoms from clips", () => {
+    expect(hangerKindFor({ ...product, category: "tops" })).toBe("shoulder");
+    expect(hangerKindFor({ ...product, category: "dresses" })).toBe("shoulder");
+    expect(hangerKindFor({ ...product, category: "bottoms" })).toBe("clip");
+  });
+
+  it("draws no hanger when the photo shows the garment on its own", () => {
+    expect(hangerKindFor({ ...product, category: "dresses", hanger: false })).toBe("own");
+    expect(hangerKindFor({ ...product, category: "bottoms", hanger: false })).toBe("own");
   });
 });
 

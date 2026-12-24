@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { Clothesline } from "@/components/product/clothesline";
 import { BRAND } from "@/config/brand";
-import { PRODUCTS, type Category } from "@/data/catalog";
+import { CATEGORIES, PRODUCTS } from "@/data/catalog";
 
 export const metadata: Metadata = {
   title: "Shop",
   description: `Every piece from ${BRAND.collection}, hanging on the rail.`,
 };
 
-const RAILS: readonly { category: Category; title: string }[] = [
-  { category: "tops", title: "Tops" },
-  { category: "bottoms", title: "Bottoms" },
-];
+const RAILS = CATEGORIES.map(({ id, label }) => ({
+  category: id,
+  title: label,
+  products: PRODUCTS.filter((product) => product.category === id),
+})).filter((rail) => rail.products.length > 0);
 
 export default function ShopPage() {
   return (
@@ -28,23 +29,20 @@ export default function ShopPage() {
         </p>
       </header>
 
-      {RAILS.map(({ category, title }) => {
-        const products = PRODUCTS.filter((product) => product.category === category);
-        return (
-          <section key={category} aria-labelledby={`rail-${category}`} className="mt-14">
-            <h2
-              id={`rail-${category}`}
-              className="mx-auto flex max-w-[1600px] items-baseline gap-3 px-5 font-display text-4xl md:px-10 md:text-5xl"
-            >
-              {title}
-              <span className="font-sans text-sm text-ink-soft tabular-nums">{products.length} pieces</span>
-            </h2>
-            <div className="mt-4">
-              <Clothesline products={products} label={title} />
-            </div>
-          </section>
-        );
-      })}
+      {RAILS.map(({ category, title, products }) => (
+        <section key={category} aria-labelledby={`rail-${category}`} className="mt-14">
+          <h2
+            id={`rail-${category}`}
+            className="mx-auto flex max-w-[1600px] items-baseline gap-3 px-5 font-display text-4xl md:px-10 md:text-5xl"
+          >
+            {title}
+            <span className="font-sans text-sm text-ink-soft tabular-nums">{products.length} pieces</span>
+          </h2>
+          <div className="mt-4">
+            <Clothesline products={products} label={title} />
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

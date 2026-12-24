@@ -1,12 +1,12 @@
 # STANDSTILL
 
-A streetwear storefront built around a lineup of real models. The home page stands every look in a row with depth: the model at the front is sharp and full size, the others step back, shrink, blur and turn toward the centre. Drag, scroll sideways or use the arrows to bring someone forward, then click them to shop the look.
+A clothing storefront built around a lineup of real models. The home page stands every look in a row with depth: the model at the front is sharp and full size, the others step back, shrink, blur and turn toward the centre. Drag, scroll sideways or use the arrows to bring someone forward, then click them to shop the look.
 
 ## What's in it
 
 - **The lineup** (home page): seven cut-out model photos arranged in depth, with parallax that follows the pointer. Clicking the front model opens a "shop the look" panel listing every piece, its price and its sizes.
-- **The rail** (shop page and home page): every piece hangs on its own hanger from a wire, with a paper price tag. Drag or scroll the rail sideways and the garments swing; hover one and it wobbles on its hook.
-- **Product pages**: the garment floats on its hanger and swings when dragged. Tops can be turned around to see the back (tap Front / Back or swipe the garment). The color dots recolor it in place, with a smooth fade between colors.
+- **The rail** (shop page and home page): every piece hangs on its own hanger from a wire, with a paper price tag. The shop has one rail each for dresses, shirts and tops, and trousers and skirts. Drag or scroll a rail sideways and the garments swing; hover one and it wobbles on its hook.
+- **Product pages**: the garment floats on its hanger and swings when dragged. Pieces photographed from behind too can be turned around to see the back (tap Front / Back or swipe the garment). The color dots recolor it in place, with a smooth fade between colors.
 - **Bag**: a slide-out bag that remembers its contents between visits and across tabs. Checkout is switched off; no payments are connected yet.
 
 ## Running it
@@ -65,4 +65,4 @@ For the best product shots, photograph each garment on its own too (on a hanger 
 
 ## Photo credits
 
-Model photos are from [Unsplash](https://unsplash.com) under the Unsplash License, by Minimalism, janilson furtado, Anton K Wibowo, Mediamodifier, Alexis Maxell, Or Hakim and Sẹ́gun Toríọlá. Front and back product photos of the tops are from [Pexels](https://www.pexels.com) under the Pexels License, by Monstera Production and MART PRODUCTION. Links to each photo are in `src/data/catalog.ts` and in the site footer.
+Model photos are from [Unsplash](https://unsplash.com) under the Unsplash License, by Minimalism, janilson furtado, Anton K Wibowo, Mediamodifier, Alexis Maxell, Or Hakim and Sẹ́gun Toríọlá. Product photos are from [Pexels](https://www.pexels.com) under the Pexels License, by Monstera Production, MART PRODUCTION, Marcelo Verfe, Engin Akyurt, Александр Слесарев, Karen Irala, Hải Nguyễn and Alexander Mass. Links to each photo are in `src/data/catalog.ts`, in each `products/<name>/product.json` and in the site footer.

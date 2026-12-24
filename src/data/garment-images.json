@@ -1,4 +1,30 @@
 {
+  "band-collar-shirt": {
+    "front": {
+      "src": "/garments/band-collar-shirt-front.webp",
+      "width": 857,
+      "height": 1008,
+      "hang": {
+        "x": 0.4918,
+        "y": 0.0754,
+        "span": 0.5449
+      },
+      "tint": true
+    }
+  },
+  "belted-cropped-trouser": {
+    "front": {
+      "src": "/garments/belted-cropped-trouser-front.webp",
+      "width": 744,
+      "height": 1500,
+      "hang": {
+        "x": 0.5279,
+        "y": 0.0144,
+        "span": 0.83
+      },
+      "tint": true
+    }
+  },
   "bike-short": {
     "front": {
       "src": "/garments/bike-short-front.webp",
@@ -8,7 +34,22 @@
         "x": 0.5084,
         "y": 0.0493,
         "span": 0.9494
-      }
+      },
+      "tint": true
+    }
+  },
+  "crimson-day-dress": {
+    "front": {
+      "src": "/garments/crimson-day-dress-front.webp",
+      "width": 635,
+      "height": 1500,
+      "hang": {
+        "x": 0.5292,
+        "y": 0.0967,
+        "span": 0.5442
+      },
+      "tint": true,
+      "tintMask": "/garments/crimson-day-dress-front-tint.webp"
     }
   },
   "cropped-zip": {
@@ -21,6 +62,20 @@
         "y": 0.1466,
         "span": 0.6283
       }
+    }
+  },
+  "draped-wrap-dress": {
+    "front": {
+      "src": "/garments/draped-wrap-dress-front.webp",
+      "width": 776,
+      "height": 1500,
+      "hang": {
+        "x": 0.497,
+        "y": 0.1134,
+        "span": 0.5254
+      },
+      "tint": true,
+      "tintMask": "/garments/draped-wrap-dress-front-tint.webp"
     }
   },
   "fine-knit": {
@@ -54,7 +109,8 @@
         "x": 0.3275,
         "y": 0.0196,
         "span": 0.6269
-      }
+      },
+      "tint": true
     }
   },
   "fleece-hoodie": {
@@ -88,7 +144,34 @@
         "x": 0.5106,
         "y": 0.0178,
         "span": 0.8426
-      }
+      },
+      "tint": true
+    }
+  },
+  "floral-midi-skirt": {
+    "front": {
+      "src": "/garments/floral-midi-skirt-front.webp",
+      "width": 1296,
+      "height": 1500,
+      "hang": {
+        "x": 0.3617,
+        "y": 0.015,
+        "span": 0.5359
+      },
+      "tint": false
+    }
+  },
+  "halter-print-dress": {
+    "front": {
+      "src": "/garments/halter-print-dress-front.webp",
+      "width": 648,
+      "height": 1500,
+      "hang": {
+        "x": 0.5209,
+        "y": 0.1096,
+        "span": 0.5423
+      },
+      "tint": false
     }
   },
   "heavy-tee": {
@@ -100,7 +183,8 @@
         "x": 0.53,
         "y": 0.0561,
         "span": 0.5388
-      }
+      },
+      "tint": true
     },
     "back": {
       "src": "/garments/heavy-tee-back.webp",
@@ -110,7 +194,49 @@
         "x": 0.4382,
         "y": 0.0594,
         "span": 0.5406
-      }
+      },
+      "tint": true
+    }
+  },
+  "linen-blazer": {
+    "front": {
+      "src": "/garments/linen-blazer-front.webp",
+      "width": 962,
+      "height": 1500,
+      "hang": {
+        "x": 0.4511,
+        "y": 0.1862,
+        "span": 0.5443
+      },
+      "tint": true,
+      "tintMask": "/garments/linen-blazer-front-tint.webp"
+    }
+  },
+  "linen-drawstring-pant": {
+    "front": {
+      "src": "/garments/linen-drawstring-pant-front.webp",
+      "width": 849,
+      "height": 1500,
+      "hang": {
+        "x": 0.4619,
+        "y": 0.0146,
+        "span": 0.7535
+      },
+      "tint": true
+    }
+  },
+  "mesh-sleeve-sheath": {
+    "front": {
+      "src": "/garments/mesh-sleeve-sheath-front.webp",
+      "width": 854,
+      "height": 1500,
+      "hang": {
+        "x": 0.5374,
+        "y": 0.1227,
+        "span": 0.5455
+      },
+      "tint": true,
+      "tintMask": "/garments/mesh-sleeve-sheath-front-tint.webp"
     }
   },
   "oversized-tee": {
@@ -135,6 +261,84 @@
       }
     }
   },
+  "peacock-satin-skirt": {
+    "front": {
+      "src": "/garments/peacock-satin-skirt-front.webp",
+      "width": 1254,
+      "height": 1478,
+      "hang": {
+        "x": 0.5327,
+        "y": 0.0156,
+        "span": 0.071
+      },
+      "tint": false
+    }
+  },
+  "poplin-shirt": {
+    "front": {
+      "src": "/garments/poplin-shirt-front.webp",
+      "width": 909,
+      "height": 1293,
+      "hang": {
+        "x": 0.4505,
+        "y": 0.0371,
+        "span": 0.5204
+      },
+      "tint": true
+    }
+  },
+  "pressed-tapered-trouser": {
+    "front": {
+      "src": "/garments/pressed-tapered-trouser-front.webp",
+      "width": 494,
+      "height": 1168,
+      "hang": {
+        "x": 0.499,
+        "y": 0.0171,
+        "span": 0.8684
+      },
+      "tint": true
+    }
+  },
+  "python-print-dress": {
+    "front": {
+      "src": "/garments/python-print-dress-front.webp",
+      "width": 887,
+      "height": 1500,
+      "hang": {
+        "x": 0.5531,
+        "y": 0.1276,
+        "span": 0.5417
+      },
+      "tint": false
+    }
+  },
+  "sequin-cocktail-dress": {
+    "front": {
+      "src": "/garments/sequin-cocktail-dress-front.webp",
+      "width": 565,
+      "height": 1500,
+      "hang": {
+        "x": 0.5036,
+        "y": 0.0909,
+        "span": 0.5432
+      },
+      "tint": false
+    }
+  },
+  "slim-stretch-trouser": {
+    "front": {
+      "src": "/garments/slim-stretch-trouser-front.webp",
+      "width": 882,
+      "height": 1500,
+      "hang": {
+        "x": 0.3844,
+        "y": 0.0143,
+        "span": 0.6694
+      },
+      "tint": true
+    }
+  },
   "straight-jeans": {
     "front": {
       "src": "/garments/straight-jeans-front.webp",
@@ -144,7 +348,21 @@
         "x": 0.4556,
         "y": 0.0221,
         "span": 0.8692
-      }
+      },
+      "tint": true
+    }
+  },
+  "tailored-trouser": {
+    "front": {
+      "src": "/garments/tailored-trouser-front.webp",
+      "width": 835,
+      "height": 1500,
+      "hang": {
+        "x": 0.6257,
+        "y": 0.0138,
+        "span": 0.6852
+      },
+      "tint": true
     }
   },
   "utility-chino": {
@@ -156,7 +374,8 @@
         "x": 0.4981,
         "y": 0.0183,
         "span": 0.9662
-      }
+      },
+      "tint": true
     }
   },
   "wide-trouser": {
@@ -168,7 +387,8 @@
         "x": 0.5161,
         "y": 0.0156,
         "span": 0.8354
-      }
+      },
+      "tint": true
     }
   }
 }

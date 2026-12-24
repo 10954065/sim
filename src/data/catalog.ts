@@ -14,7 +14,14 @@
  */
 import { ADDED_PRODUCTS } from "./added-products.ts";
 
-export type Category = "tops" | "bottoms";
+export type Category = "tops" | "bottoms" | "dresses";
+
+/** Shop rails in display order, with the name each category goes by on the site. */
+export const CATEGORIES: readonly { readonly id: Category; readonly label: string }[] = [
+  { id: "dresses", label: "Dresses" },
+  { id: "tops", label: "Shirts & tops" },
+  { id: "bottoms", label: "Trousers & skirts" },
+];
 
 /** The slice of a model's cut-out (0 = top of head, 1 = soles) that frames a garment. */
 export interface ProductShot {

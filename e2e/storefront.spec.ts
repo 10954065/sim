@@ -87,3 +87,13 @@ test("picking a garment off the rail opens it on its hanger", async ({ page }) =
   await page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name: "back" }).click();
   await expect(page.getByRole("img", { name: "Fleece Hoodie in Cloud, back" })).toBeVisible();
 });
+
+test("dresses hang on their own rail and recolor on their own hanger", async ({ page }) => {
+  await page.goto("/shop");
+  await expect(page.getByRole("heading", { level: 2, name: /^Dresses/ })).toBeVisible();
+  await page.getByRole("link", { name: "Crimson Day Dress, $148" }).click();
+  await expect(page).toHaveURL(/\/product\/crimson-day-dress$/);
+  await expect(page.getByText("Dresses", { exact: true })).toBeVisible();
+  await page.getByRole("radiogroup", { name: "Color" }).getByRole("radio", { name: "Emerald" }).click();
+  await expect(page.getByRole("img", { name: "Crimson Day Dress in Emerald, front" })).toBeVisible();
+});

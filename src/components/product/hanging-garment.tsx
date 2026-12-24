@@ -23,7 +23,8 @@ type Props = {
 const pct = (fraction: number): string => `${(fraction * 100).toFixed(3)}%`;
 
 export function hangerKindFor(product: Product): HangerKind {
-  return product.category === "tops" ? "shoulder" : "clip";
+  if (product.hanger === false) return "own";
+  return product.category === "bottoms" ? "clip" : "shoulder";
 }
 
 /** Layout for a product's garment on its hanger (fractions of the hanging box). */
@@ -109,13 +110,13 @@ export function HangingGarment({
   const gradientId = useId();
   const kind = hangerKindFor(product);
   const layout = productHangLayout(product, view);
-  const isHangerShown = hasHanger && product.hanger !== false;
+  const isHangerShown = hasHanger && kind !== "own";
   const hanger = (
     <div
       className="pointer-events-none absolute"
       style={{ left: pct(layout.hanger.left), top: pct(layout.hanger.top), width: pct(layout.hanger.width) }}
     >
-      {kind === "shoulder" ? <ShoulderHanger gradientId={gradientId} /> : <ClipHanger gradientId={gradientId} />}
+      {kind === "clip" ? <ClipHanger gradientId={gradientId} /> : <ShoulderHanger gradientId={gradientId} />}
     </div>
   );
 

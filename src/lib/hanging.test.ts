@@ -32,6 +32,16 @@ describe("hangLayout", () => {
     expect(layout.aspect).toBeCloseTo((tee.width / tee.height) * layout.garment.height, 5);
   });
 
+  it("hangs a garment photographed on its own hanger from the top of the photo", () => {
+    const dress: GarmentGeometry = { width: 500, height: 900, hang: { x: 0.48, y: 0.12, span: 0.7 } };
+    const layout = hangLayout(dress, "own");
+    expect(layout.aspect).toBeCloseTo(500 / 900, 5);
+    expect(layout.garment).toEqual({ top: 0, height: 1 });
+    expect(layout.origin).toEqual({ x: 0.48, y: 0 });
+    expect(layout.tag.left).toBeGreaterThan(layout.origin.x);
+    expect(layout.tag.top).toBeCloseTo(0.12, 5);
+  });
+
   it("hangs bottoms from a clip hanger at the waistband", () => {
     const layout = hangLayout(pants, "clip");
     expect(layout.origin.y).toBeCloseTo(0, 5);

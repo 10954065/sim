@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductView } from "@/components/product/product-view";
 import { PRODUCTS } from "@/data/catalog";
-import { adjacentProducts, getProduct, looksWithProduct, productPosition } from "@/lib/catalog";
+import { adjacentProducts, getProduct, productPosition } from "@/lib/catalog";
 
 export function generateStaticParams() {
   return PRODUCTS.map((product) => ({ slug: product.slug }));
@@ -21,7 +21,6 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
   if (!product || !position) notFound();
 
   const { previous, next } = adjacentProducts(slug);
-  const looks = looksWithProduct(slug).map(({ id, name }) => ({ id, name }));
 
   return (
     <ProductView
@@ -30,7 +29,6 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
       position={position}
       previous={{ slug: previous.slug, name: previous.name }}
       next={{ slug: next.slug, name: next.name }}
-      looks={looks}
     />
   );
 }

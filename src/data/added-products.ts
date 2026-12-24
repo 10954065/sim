@@ -4,133 +4,176 @@ import type { Product } from "./catalog.ts";
 
 export const ADDED_PRODUCTS: readonly Product[] = [
   {
-    "slug": "band-collar-shirt",
-    "name": "Band Collar Shirt",
-    "category": "tops",
-    "priceCents": 8200,
-    "description": "A relaxed long-sleeve shirt with a band collar and a short button placket.",
-    "details": [
-      "Cotton and linen",
-      "Band collar",
-      "Relaxed fit",
-      "Machine wash 30°"
-    ],
-    "colorways": [
-      {
-        "id": "white",
-        "name": "White",
-        "hex": "#f2f1ec"
-      },
-      {
-        "id": "oat",
-        "name": "Oat",
-        "hex": "#d8ccb4"
-      },
-      {
-        "id": "slate",
-        "name": "Slate",
-        "hex": "#5d6670"
-      }
-    ],
-    "sizes": [
-      {
-        "label": "XS",
-        "fit": "Chest 48 cm · Length 68 cm"
-      },
-      {
-        "label": "S",
-        "fit": "Chest 51 cm · Length 70 cm"
-      },
-      {
-        "label": "M",
-        "fit": "Chest 54 cm · Length 72 cm"
-      },
-      {
-        "label": "L",
-        "fit": "Chest 57 cm · Length 74 cm"
-      },
-      {
-        "label": "XL",
-        "fit": "Chest 60 cm · Length 76 cm"
-      }
-    ],
-    "photos": {
-      "front": {
-        "source": "pexels:7139533",
-        "credit": {
-          "photographer": "Hải Nguyễn",
-          "site": "Pexels",
-          "photoUrl": "https://www.pexels.com/photo/7139533/"
-        }
-      }
-    },
-    "recolor": true,
-    "hanger": true
-  },
-  {
-    "slug": "belted-cropped-trouser",
-    "name": "Belted Cropped Trouser",
+    "slug": "bow-hem-trouser",
+    "name": "Bow Hem Trouser",
     "category": "bottoms",
-    "priceCents": 9600,
-    "description": "A cropped cigarette trouser with pressed pleats, worn high with its matching belt.",
+    "type": "trousers",
+    "priceCents": 12800,
+    "description": "Soft wide trousers in two tones of brushed cotton, with bows and long ties at the hem.",
     "details": [
-      "Cotton twill",
-      "High rise, cropped leg",
-      "Belt included",
+      "Brushed cotton",
+      "Mid rise, wide leg",
+      "Tie details at the hem",
       "Machine wash cold"
     ],
     "colorways": [
       {
-        "id": "mustard",
-        "name": "Mustard",
-        "hex": "#d6a52c"
-      },
-      {
-        "id": "ivory",
-        "name": "Ivory",
-        "hex": "#ece5d3"
-      },
-      {
-        "id": "olive",
-        "name": "Olive",
-        "hex": "#5c5a3a"
+        "id": "olive-sand",
+        "name": "Olive & Sand",
+        "hex": "#4b4433"
       }
     ],
     "sizes": [
       {
         "label": "XS",
-        "fit": "Waist 62 cm · Inseam 66 cm"
+        "fit": "Waist 62 cm · Inseam 76 cm"
       },
       {
         "label": "S",
-        "fit": "Waist 67 cm · Inseam 67 cm"
+        "fit": "Waist 67 cm · Inseam 77 cm"
       },
       {
         "label": "M",
-        "fit": "Waist 72 cm · Inseam 68 cm"
+        "fit": "Waist 72 cm · Inseam 78 cm"
       },
       {
         "label": "L",
-        "fit": "Waist 77 cm · Inseam 69 cm"
+        "fit": "Waist 77 cm · Inseam 79 cm"
       }
     ],
     "photos": {
       "front": {
-        "source": "pexels:39457559",
+        "source": "pexels:6046228",
         "credit": {
-          "photographer": "Engin Akyurt",
+          "photographer": "Skylar Kang",
           "site": "Pexels",
-          "photoUrl": "https://www.pexels.com/photo/39457559/"
+          "photoUrl": "https://www.pexels.com/photo/6046228/"
+        }
+      }
+    },
+    "recolor": false,
+    "hanger": true,
+    "length": 100
+  },
+  {
+    "slug": "boxy-black-tee",
+    "name": "Boxy Black Tee",
+    "category": "tops",
+    "type": "tees",
+    "priceCents": 3800,
+    "description": "A heavyweight tee cut short and wide, with a flat rib collar.",
+    "details": [
+      "240 gsm combed cotton",
+      "Boxy fit",
+      "Pre-shrunk",
+      "Machine wash cold"
+    ],
+    "colorways": [
+      {
+        "id": "black",
+        "name": "Black",
+        "hex": "#1b1b1d"
+      }
+    ],
+    "sizes": [
+      {
+        "label": "S",
+        "fit": "Chest 54 cm · Length 66 cm"
+      },
+      {
+        "label": "M",
+        "fit": "Chest 57 cm · Length 68 cm"
+      },
+      {
+        "label": "L",
+        "fit": "Chest 60 cm · Length 70 cm"
+      },
+      {
+        "label": "XL",
+        "fit": "Chest 63 cm · Length 72 cm"
+      }
+    ],
+    "photos": {
+      "front": {
+        "source": "products/boxy-black-tee/front.jpg",
+        "credit": {
+          "photographer": "Hanna Pad",
+          "site": "Pexels",
+          "photoUrl": "https://www.pexels.com/photo/8532616/"
+        }
+      }
+    },
+    "recolor": false,
+    "hanger": false,
+    "length": 68
+  },
+  {
+    "slug": "chunky-rib-cardigan",
+    "name": "Chunky Rib Cardigan",
+    "category": "tops",
+    "type": "knitwear",
+    "priceCents": 11800,
+    "description": "A thick, hand-feel rib knit with a deep V neck, horn-look buttons and dropped shoulders.",
+    "details": [
+      "Wool and alpaca blend",
+      "Relaxed fit",
+      "Five-button front",
+      "Hand wash cold, dry flat"
+    ],
+    "colorways": [
+      {
+        "id": "cherry",
+        "name": "Cherry",
+        "hex": "#b51c26"
+      },
+      {
+        "id": "oat",
+        "name": "Oat",
+        "hex": "#d9cbb0"
+      },
+      {
+        "id": "forest",
+        "name": "Forest",
+        "hex": "#2f4a3a"
+      }
+    ],
+    "sizes": [
+      {
+        "label": "S",
+        "fit": "Chest 56 cm · Length 60 cm"
+      },
+      {
+        "label": "M",
+        "fit": "Chest 59 cm · Length 62 cm"
+      },
+      {
+        "label": "L",
+        "fit": "Chest 62 cm · Length 64 cm"
+      },
+      {
+        "label": "XL",
+        "fit": "Chest 65 cm · Length 66 cm"
+      }
+    ],
+    "photos": {
+      "front": {
+        "source": "pexels:36129313",
+        "credit": {
+          "photographer": "Polina Chistyakova",
+          "site": "Pexels",
+          "photoUrl": "https://www.pexels.com/photo/36129313/"
         }
       }
     },
     "recolor": true,
-    "hanger": true
+    "hanger": false,
+    "length": 62
   },
   {
     "slug": "crimson-day-dress",
     "name": "Crimson Day Dress",
     "category": "dresses",
+    "type": "day-dresses",
     "priceCents": 14800,
     "description": "A light chiffon day dress with cap sleeves, a gathered waist and a ruffled hem.",
     "details": [
@@ -188,9 +231,62 @@ export const ADDED_PRODUCTS: readonly Product[] = [
     "hanger": false
   },
   {
+    "slug": "doodle-print-tee",
+    "name": "Doodle Print Tee",
+    "category": "tops",
+    "type": "tees",
+    "priceCents": 4200,
+    "description": "A washed cotton tee with a hand-drawn flower print across the chest.",
+    "details": [
+      "Garment-washed cotton jersey",
+      "Regular fit",
+      "Screen-printed front",
+      "Machine wash cold, inside out"
+    ],
+    "colorways": [
+      {
+        "id": "washed-blue",
+        "name": "Washed Blue",
+        "hex": "#5b7fa6"
+      }
+    ],
+    "sizes": [
+      {
+        "label": "S",
+        "fit": "Chest 52 cm · Length 70 cm"
+      },
+      {
+        "label": "M",
+        "fit": "Chest 55 cm · Length 72 cm"
+      },
+      {
+        "label": "L",
+        "fit": "Chest 58 cm · Length 74 cm"
+      },
+      {
+        "label": "XL",
+        "fit": "Chest 61 cm · Length 76 cm"
+      }
+    ],
+    "photos": {
+      "front": {
+        "source": "pexels:22613978",
+        "credit": {
+          "photographer": "Ali Babajahdi",
+          "site": "Pexels",
+          "photoUrl": "https://www.pexels.com/photo/22613978/"
+        }
+      }
+    },
+    "recolor": false,
+    "hanger": false,
+    "length": 72
+  },
+  {
     "slug": "draped-wrap-dress",
     "name": "Draped Wrap Dress",
     "category": "dresses",
+    "type": "evening-dresses",
     "priceCents": 16800,
     "description": "A fluid jersey dress with a deep wrap neckline and a draped, asymmetric skirt.",
     "details": [
@@ -248,59 +344,137 @@ export const ADDED_PRODUCTS: readonly Product[] = [
     "hanger": false
   },
   {
-    "slug": "floral-midi-skirt",
-    "name": "Floral Midi Skirt",
-    "category": "bottoms",
-    "priceCents": 9200,
-    "description": "A full, gathered midi skirt in a blue and white floral print with a border hem.",
+    "slug": "everyday-tee",
+    "name": "Everyday Tee",
+    "category": "tops",
+    "type": "tees",
+    "priceCents": 3200,
+    "description": "A soft cotton tee with a close crew neck. The one you reach for first.",
     "details": [
-      "Cotton voile",
-      "Elastic waist",
-      "Fully lined",
+      "180 gsm cotton jersey",
+      "Regular fit",
+      "Taped shoulders",
       "Machine wash cold"
     ],
     "colorways": [
       {
-        "id": "delft-blue",
-        "name": "Delft Blue",
-        "hex": "#2e4f8c"
+        "id": "white",
+        "name": "White",
+        "hex": "#f3f1ec"
+      },
+      {
+        "id": "sky",
+        "name": "Sky",
+        "hex": "#a9c2dc"
+      },
+      {
+        "id": "sage",
+        "name": "Sage",
+        "hex": "#aab79d"
+      },
+      {
+        "id": "butter",
+        "name": "Butter",
+        "hex": "#efd98f"
+      }
+    ],
+    "sizes": [
+      {
+        "label": "S",
+        "fit": "Chest 52 cm · Length 70 cm"
+      },
+      {
+        "label": "M",
+        "fit": "Chest 55 cm · Length 72 cm"
+      },
+      {
+        "label": "L",
+        "fit": "Chest 58 cm · Length 74 cm"
+      },
+      {
+        "label": "XL",
+        "fit": "Chest 61 cm · Length 76 cm"
+      }
+    ],
+    "photos": {
+      "front": {
+        "source": "products/everyday-tee/front.jpg",
+        "credit": {
+          "photographer": "Mr. Mockup",
+          "site": "Pexels",
+          "photoUrl": "https://www.pexels.com/photo/12025472/"
+        }
+      },
+      "back": {
+        "source": "products/everyday-tee/back.jpg",
+        "credit": {
+          "photographer": "mockupbee",
+          "site": "Pexels",
+          "photoUrl": "https://www.pexels.com/photo/12039633/"
+        }
+      }
+    },
+    "recolor": true,
+    "hanger": true,
+    "length": 70
+  },
+  {
+    "slug": "garden-print-tunic",
+    "name": "Garden Print Tunic",
+    "category": "tops",
+    "type": "shirts",
+    "priceCents": 9600,
+    "description": "A loose off-shoulder tunic in floaty crepe, printed with bright garden flowers, with bell sleeves and a ruffled hem.",
+    "details": [
+      "Viscose crepe",
+      "Relaxed fit",
+      "Elasticated neckline",
+      "Hand wash cold"
+    ],
+    "colorways": [
+      {
+        "id": "black-garden",
+        "name": "Black Garden",
+        "hex": "#1f1d22"
       }
     ],
     "sizes": [
       {
         "label": "XS",
-        "fit": "Waist 62 cm · Length 74 cm"
+        "fit": "Bust 84 cm · Waist 80 cm"
       },
       {
         "label": "S",
-        "fit": "Waist 67 cm · Length 75 cm"
+        "fit": "Bust 89 cm · Waist 85 cm"
       },
       {
         "label": "M",
-        "fit": "Waist 72 cm · Length 76 cm"
+        "fit": "Bust 94 cm · Waist 90 cm"
       },
       {
         "label": "L",
-        "fit": "Waist 77 cm · Length 77 cm"
+        "fit": "Bust 99 cm · Waist 95 cm"
       }
     ],
     "photos": {
       "front": {
-        "source": "pexels:39457731",
+        "source": "pexels:19895953",
         "credit": {
-          "photographer": "Engin Akyurt",
+          "photographer": "Marcelo Verfe",
           "site": "Pexels",
-          "photoUrl": "https://www.pexels.com/photo/39457731/"
+          "photoUrl": "https://www.pexels.com/photo/19895953/"
         }
       }
     },
     "recolor": false,
-    "hanger": true
+    "hanger": false,
+    "length": 80
   },
   {
     "slug": "halter-print-dress",
     "name": "Halter Print Dress",
     "category": "dresses",
+    "type": "day-dresses",
     "priceCents": 15200,
     "description": "A halter-neck dress in a bold saffron and grey print, tied at the waist.",
     "details": [
@@ -348,9 +522,114 @@ export const ADDED_PRODUCTS: readonly Product[] = [
     "hanger": false
   },
   {
+    "slug": "indigo-straight-jean",
+    "name": "Indigo Straight Jean",
+    "category": "bottoms",
+    "type": "jeans",
+    "priceCents": 9800,
+    "description": "The same straight jean in a deep indigo wash with soft fading at the knee.",
+    "details": [
+      "13 oz cotton denim",
+      "Straight leg, mid rise",
+      "Five pockets",
+      "Wash inside out"
+    ],
+    "colorways": [
+      {
+        "id": "indigo",
+        "name": "Indigo",
+        "hex": "#2f4b78"
+      }
+    ],
+    "sizes": [
+      {
+        "label": "28",
+        "fit": "Waist 72 cm · Inseam 80 cm"
+      },
+      {
+        "label": "30",
+        "fit": "Waist 77 cm · Inseam 81 cm"
+      },
+      {
+        "label": "32",
+        "fit": "Waist 82 cm · Inseam 82 cm"
+      },
+      {
+        "label": "34",
+        "fit": "Waist 87 cm · Inseam 83 cm"
+      }
+    ],
+    "photos": {
+      "front": {
+        "source": "products/indigo-straight-jean/front.jpg",
+        "credit": {
+          "photographer": "Mica Asato",
+          "site": "Pexels",
+          "photoUrl": "https://www.pexels.com/photo/1082528/"
+        }
+      }
+    },
+    "recolor": false,
+    "hanger": false,
+    "length": 55
+  },
+  {
+    "slug": "light-wash-jean",
+    "name": "Light Wash Straight Jean",
+    "category": "bottoms",
+    "type": "jeans",
+    "priceCents": 9800,
+    "description": "Mid-rise jeans in stonewashed denim with a straight leg, shown folded over the hanger.",
+    "details": [
+      "13 oz cotton denim",
+      "Straight leg, mid rise",
+      "Five pockets",
+      "Wash inside out"
+    ],
+    "colorways": [
+      {
+        "id": "light-wash",
+        "name": "Light Wash",
+        "hex": "#8fb0d0"
+      }
+    ],
+    "sizes": [
+      {
+        "label": "28",
+        "fit": "Waist 72 cm · Inseam 80 cm"
+      },
+      {
+        "label": "30",
+        "fit": "Waist 77 cm · Inseam 81 cm"
+      },
+      {
+        "label": "32",
+        "fit": "Waist 82 cm · Inseam 82 cm"
+      },
+      {
+        "label": "34",
+        "fit": "Waist 87 cm · Inseam 83 cm"
+      }
+    ],
+    "photos": {
+      "front": {
+        "source": "products/light-wash-jean/front.jpg",
+        "credit": {
+          "photographer": "Mica Asato",
+          "site": "Pexels",
+          "photoUrl": "https://www.pexels.com/photo/1082528/"
+        }
+      }
+    },
+    "recolor": false,
+    "hanger": false,
+    "length": 55
+  },
+  {
     "slug": "linen-blazer",
     "name": "Linen Blazer",
     "category": "tops",
+    "type": "jackets",
     "priceCents": 19800,
     "description": "A single-breasted blazer in a washed linen blend, with notch lapels and flap pockets.",
     "details": [
@@ -409,72 +688,14 @@ export const ADDED_PRODUCTS: readonly Product[] = [
       }
     },
     "recolor": true,
-    "hanger": false
-  },
-  {
-    "slug": "linen-drawstring-pant",
-    "name": "Linen Drawstring Pant",
-    "category": "bottoms",
-    "priceCents": 8400,
-    "description": "Light linen-blend trousers with a paperbag drawstring waist and a cropped, wide leg.",
-    "details": [
-      "Linen and viscose",
-      "Paperbag waist",
-      "Wide, cropped leg",
-      "Machine wash cold"
-    ],
-    "colorways": [
-      {
-        "id": "mint",
-        "name": "Mint",
-        "hex": "#a8cbb7"
-      },
-      {
-        "id": "white",
-        "name": "White",
-        "hex": "#f1efe9"
-      },
-      {
-        "id": "clay",
-        "name": "Clay",
-        "hex": "#b9775a"
-      }
-    ],
-    "sizes": [
-      {
-        "label": "XS",
-        "fit": "Waist 62 cm · Inseam 68 cm"
-      },
-      {
-        "label": "S",
-        "fit": "Waist 67 cm · Inseam 69 cm"
-      },
-      {
-        "label": "M",
-        "fit": "Waist 72 cm · Inseam 70 cm"
-      },
-      {
-        "label": "L",
-        "fit": "Waist 77 cm · Inseam 71 cm"
-      }
-    ],
-    "photos": {
-      "front": {
-        "source": "pexels:39457558",
-        "credit": {
-          "photographer": "Engin Akyurt",
-          "site": "Pexels",
-          "photoUrl": "https://www.pexels.com/photo/39457558/"
-        }
-      }
-    },
-    "recolor": true,
-    "hanger": true
+    "hanger": false,
+    "length": 74
   },
   {
     "slug": "mesh-sleeve-sheath",
     "name": "Mesh Sleeve Sheath",
     "category": "dresses",
+    "type": "evening-dresses",
     "priceCents": 17800,
     "description": "A fitted knit sheath with sheer mesh sleeves and a clean round neck.",
     "details": [
@@ -532,9 +753,62 @@ export const ADDED_PRODUCTS: readonly Product[] = [
     "hanger": false
   },
   {
+    "slug": "mosaic-lace-dress",
+    "name": "Mosaic Lace-Hem Dress",
+    "category": "dresses",
+    "type": "day-dresses",
+    "priceCents": 12400,
+    "description": "A straight jersey dress in a turquoise mosaic print, finished with a black lace hem.",
+    "details": [
+      "Stretch viscose jersey",
+      "Straight fit",
+      "Lace hem",
+      "Hand wash cold"
+    ],
+    "colorways": [
+      {
+        "id": "turquoise-print",
+        "name": "Turquoise Print",
+        "hex": "#2a9fa3"
+      }
+    ],
+    "sizes": [
+      {
+        "label": "XS",
+        "fit": "Bust 82 cm · Waist 64 cm"
+      },
+      {
+        "label": "S",
+        "fit": "Bust 87 cm · Waist 69 cm"
+      },
+      {
+        "label": "M",
+        "fit": "Bust 92 cm · Waist 74 cm"
+      },
+      {
+        "label": "L",
+        "fit": "Bust 97 cm · Waist 79 cm"
+      }
+    ],
+    "photos": {
+      "front": {
+        "source": "pexels:19895979",
+        "credit": {
+          "photographer": "Marcelo Verfe",
+          "site": "Pexels",
+          "photoUrl": "https://www.pexels.com/photo/19895979/"
+        }
+      }
+    },
+    "recolor": false,
+    "hanger": false,
+    "length": 98
+  },
+  {
     "slug": "peacock-satin-skirt",
     "name": "Peacock Satin Skirt",
     "category": "bottoms",
+    "type": "skirts",
     "priceCents": 8800,
     "description": "A satin mini skirt in a vivid peacock feather print.",
     "details": [
@@ -579,136 +853,14 @@ export const ADDED_PRODUCTS: readonly Product[] = [
       }
     },
     "recolor": false,
-    "hanger": false
-  },
-  {
-    "slug": "poplin-shirt",
-    "name": "Classic Poplin Shirt",
-    "category": "tops",
-    "priceCents": 7800,
-    "description": "A classic poplin shirt with a point collar, a full button front and a relaxed length to wear out.",
-    "details": [
-      "Cotton poplin",
-      "Point collar",
-      "Relaxed fit",
-      "Machine wash 30°"
-    ],
-    "colorways": [
-      {
-        "id": "white",
-        "name": "White",
-        "hex": "#f4f3ef"
-      },
-      {
-        "id": "pale-blue",
-        "name": "Pale Blue",
-        "hex": "#b9cfe3"
-      },
-      {
-        "id": "black",
-        "name": "Black",
-        "hex": "#1f1f22"
-      }
-    ],
-    "sizes": [
-      {
-        "label": "XS",
-        "fit": "Chest 48 cm · Length 68 cm"
-      },
-      {
-        "label": "S",
-        "fit": "Chest 51 cm · Length 70 cm"
-      },
-      {
-        "label": "M",
-        "fit": "Chest 54 cm · Length 72 cm"
-      },
-      {
-        "label": "L",
-        "fit": "Chest 57 cm · Length 74 cm"
-      },
-      {
-        "label": "XL",
-        "fit": "Chest 60 cm · Length 76 cm"
-      }
-    ],
-    "photos": {
-      "front": {
-        "source": "pexels:16109700",
-        "credit": {
-          "photographer": "Karen Irala",
-          "site": "Pexels",
-          "photoUrl": "https://www.pexels.com/photo/16109700/"
-        }
-      }
-    },
-    "recolor": true,
-    "hanger": true
-  },
-  {
-    "slug": "pressed-tapered-trouser",
-    "name": "Pressed Tapered Trouser",
-    "category": "bottoms",
-    "priceCents": 11800,
-    "description": "A wool-blend trouser with a sharp pressed crease, tapering to a cropped ankle.",
-    "details": [
-      "Wool blend",
-      "Mid rise, tapered leg",
-      "Pressed crease",
-      "Dry clean"
-    ],
-    "colorways": [
-      {
-        "id": "charcoal",
-        "name": "Charcoal",
-        "hex": "#4a4c52"
-      },
-      {
-        "id": "navy",
-        "name": "Navy",
-        "hex": "#232a3d"
-      },
-      {
-        "id": "camel",
-        "name": "Camel",
-        "hex": "#a8835a"
-      }
-    ],
-    "sizes": [
-      {
-        "label": "XS",
-        "fit": "Waist 62 cm · Inseam 76 cm"
-      },
-      {
-        "label": "S",
-        "fit": "Waist 67 cm · Inseam 77 cm"
-      },
-      {
-        "label": "M",
-        "fit": "Waist 72 cm · Inseam 78 cm"
-      },
-      {
-        "label": "L",
-        "fit": "Waist 77 cm · Inseam 79 cm"
-      }
-    ],
-    "photos": {
-      "front": {
-        "source": "pexels:15221657",
-        "credit": {
-          "photographer": "Александр Слесарев",
-          "site": "Pexels",
-          "photoUrl": "https://www.pexels.com/photo/15221657/"
-        }
-      }
-    },
-    "recolor": true,
-    "hanger": true
+    "hanger": false,
+    "length": 72
   },
   {
     "slug": "python-print-dress",
     "name": "Python Print Dress",
     "category": "dresses",
+    "type": "evening-dresses",
     "priceCents": 16400,
     "description": "An off-shoulder dress in a grey python print, fitted through the waist with a flared hem.",
     "details": [
@@ -756,9 +908,176 @@ export const ADDED_PRODUCTS: readonly Product[] = [
     "hanger": false
   },
   {
+    "slug": "red-bloom-dress",
+    "name": "Red Bloom Tee Dress",
+    "category": "dresses",
+    "type": "day-dresses",
+    "priceCents": 11200,
+    "description": "An easy T-shirt dress in silky jersey, scarlet with a spray of painted flowers down one side.",
+    "details": [
+      "Stretch viscose jersey",
+      "Straight fit",
+      "Side splits",
+      "Machine wash cold"
+    ],
+    "colorways": [
+      {
+        "id": "scarlet-floral",
+        "name": "Scarlet Floral",
+        "hex": "#d8323f"
+      }
+    ],
+    "sizes": [
+      {
+        "label": "XS",
+        "fit": "Bust 82 cm · Waist 64 cm"
+      },
+      {
+        "label": "S",
+        "fit": "Bust 87 cm · Waist 69 cm"
+      },
+      {
+        "label": "M",
+        "fit": "Bust 92 cm · Waist 74 cm"
+      },
+      {
+        "label": "L",
+        "fit": "Bust 97 cm · Waist 79 cm"
+      }
+    ],
+    "photos": {
+      "front": {
+        "source": "pexels:19895983",
+        "credit": {
+          "photographer": "Marcelo Verfe",
+          "site": "Pexels",
+          "photoUrl": "https://www.pexels.com/photo/19895983/"
+        }
+      }
+    },
+    "recolor": false,
+    "hanger": false,
+    "length": 95
+  },
+  {
+    "slug": "ribbon-tulle-skirt",
+    "name": "Ribbon Tulle Skirt",
+    "category": "bottoms",
+    "type": "skirts",
+    "priceCents": 8800,
+    "description": "A full skirt built from layers of tulle ribbon that move as you walk.",
+    "details": [
+      "Polyamide tulle",
+      "High waist",
+      "Concealed side zip",
+      "Hand wash cold"
+    ],
+    "colorways": [
+      {
+        "id": "black",
+        "name": "Black",
+        "hex": "#1c1c1e"
+      }
+    ],
+    "sizes": [
+      {
+        "label": "XS",
+        "fit": "Waist 62 cm · Length 58 cm"
+      },
+      {
+        "label": "S",
+        "fit": "Waist 67 cm · Length 59 cm"
+      },
+      {
+        "label": "M",
+        "fit": "Waist 72 cm · Length 60 cm"
+      },
+      {
+        "label": "L",
+        "fit": "Waist 77 cm · Length 61 cm"
+      }
+    ],
+    "photos": {
+      "front": {
+        "source": "pexels:6044015",
+        "credit": {
+          "photographer": "Skylar Kang",
+          "site": "Pexels",
+          "photoUrl": "https://www.pexels.com/photo/6044015/"
+        }
+      }
+    },
+    "recolor": false,
+    "hanger": true,
+    "length": 60
+  },
+  {
+    "slug": "ripped-denim-short",
+    "name": "Ripped Denim Short",
+    "category": "bottoms",
+    "type": "shorts",
+    "priceCents": 5800,
+    "description": "High-rise denim shorts with worn rips and rolled hems.",
+    "details": [
+      "Rigid cotton denim",
+      "High rise",
+      "Five pockets",
+      "Wash inside out"
+    ],
+    "colorways": [
+      {
+        "id": "light-wash",
+        "name": "Light Wash",
+        "hex": "#a9c2dc"
+      },
+      {
+        "id": "mid-wash",
+        "name": "Mid Wash",
+        "hex": "#6585ad"
+      },
+      {
+        "id": "washed-black",
+        "name": "Washed Black",
+        "hex": "#3b3c41"
+      }
+    ],
+    "sizes": [
+      {
+        "label": "XS",
+        "fit": "Waist 62 cm · Inseam 9 cm"
+      },
+      {
+        "label": "S",
+        "fit": "Waist 67 cm · Inseam 10 cm"
+      },
+      {
+        "label": "M",
+        "fit": "Waist 72 cm · Inseam 11 cm"
+      },
+      {
+        "label": "L",
+        "fit": "Waist 77 cm · Inseam 12 cm"
+      }
+    ],
+    "photos": {
+      "front": {
+        "source": "products/ripped-denim-short/front.jpg",
+        "credit": {
+          "photographer": "Engin Akyurt",
+          "site": "Pexels",
+          "photoUrl": "https://www.pexels.com/photo/4554337/"
+        }
+      }
+    },
+    "recolor": true,
+    "hanger": true,
+    "length": 36
+  },
+  {
     "slug": "sequin-cocktail-dress",
     "name": "Sequin Cocktail Dress",
     "category": "dresses",
+    "type": "evening-dresses",
     "priceCents": 22800,
     "description": "A sleeveless sheath covered in black sequins, with a sheer mesh yoke.",
     "details": [
@@ -804,125 +1123,5 @@ export const ADDED_PRODUCTS: readonly Product[] = [
     },
     "recolor": false,
     "hanger": false
-  },
-  {
-    "slug": "slim-stretch-trouser",
-    "name": "Slim Stretch Trouser",
-    "category": "bottoms",
-    "priceCents": 9800,
-    "description": "A slim, high-rise trouser in stretch cotton that holds its shape from waist to ankle.",
-    "details": [
-      "Stretch cotton sateen",
-      "High rise, slim leg",
-      "Zip fly",
-      "Machine wash cold"
-    ],
-    "colorways": [
-      {
-        "id": "cognac",
-        "name": "Cognac",
-        "hex": "#8a4a22"
-      },
-      {
-        "id": "black",
-        "name": "Black",
-        "hex": "#222124"
-      },
-      {
-        "id": "stone",
-        "name": "Stone",
-        "hex": "#b9ad97"
-      }
-    ],
-    "sizes": [
-      {
-        "label": "XS",
-        "fit": "Waist 62 cm · Inseam 74 cm"
-      },
-      {
-        "label": "S",
-        "fit": "Waist 67 cm · Inseam 75 cm"
-      },
-      {
-        "label": "M",
-        "fit": "Waist 72 cm · Inseam 76 cm"
-      },
-      {
-        "label": "L",
-        "fit": "Waist 77 cm · Inseam 77 cm"
-      }
-    ],
-    "photos": {
-      "front": {
-        "source": "pexels:39457749",
-        "credit": {
-          "photographer": "Engin Akyurt",
-          "site": "Pexels",
-          "photoUrl": "https://www.pexels.com/photo/39457749/"
-        }
-      }
-    },
-    "recolor": true,
-    "hanger": true
-  },
-  {
-    "slug": "tailored-trouser",
-    "name": "High-Waist Tailored Trouser",
-    "category": "bottoms",
-    "priceCents": 12800,
-    "description": "A high-waisted trouser in a fluid twill, with a button tab, slant pockets and a straight, full-length leg.",
-    "details": [
-      "Viscose twill",
-      "High rise, straight leg",
-      "Button tab waist",
-      "Machine wash cold"
-    ],
-    "colorways": [
-      {
-        "id": "tomato",
-        "name": "Tomato",
-        "hex": "#c8473a"
-      },
-      {
-        "id": "camel",
-        "name": "Camel",
-        "hex": "#b08356"
-      },
-      {
-        "id": "black",
-        "name": "Black",
-        "hex": "#1f1e21"
-      }
-    ],
-    "sizes": [
-      {
-        "label": "XS",
-        "fit": "Waist 62 cm · Inseam 78 cm"
-      },
-      {
-        "label": "S",
-        "fit": "Waist 67 cm · Inseam 79 cm"
-      },
-      {
-        "label": "M",
-        "fit": "Waist 72 cm · Inseam 80 cm"
-      },
-      {
-        "label": "L",
-        "fit": "Waist 77 cm · Inseam 81 cm"
-      }
-    ],
-    "photos": {
-      "front": {
-        "source": "pexels:39457747",
-        "credit": {
-          "photographer": "Engin Akyurt",
-          "site": "Pexels",
-          "photoUrl": "https://www.pexels.com/photo/39457747/"
-        }
-      }
-    },
-    "recolor": true,
-    "hanger": true
   }
 ];

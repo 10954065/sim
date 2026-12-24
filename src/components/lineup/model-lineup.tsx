@@ -24,7 +24,6 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons";
 import { BRAND } from "@/config/brand";
 import { LOOKS } from "@/data/catalog";
 import { cx } from "@/lib/cx";
-import { formatPrice, lookTotalCents } from "@/lib/catalog";
 import { nearestIndex, snapTarget } from "@/lib/lineup";
 import { LineupFigure } from "./lineup-figure";
 import { LookPanel } from "./look-panel";
@@ -49,7 +48,8 @@ const clampIndex = (index: number): number => Math.min(COUNT - 1, Math.max(0, in
 
 /**
  * The home page hero: every look stands in a row with depth. Drag, scroll
- * sideways or use the arrows to bring a model forward; click them to shop the look.
+ * sideways or use the arrows to bring a model forward; click them to read about the look.
+ * The lineup is a lookbook for inspiration: the pieces for sale hang on the rails.
  */
 export function ModelLineup() {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -119,7 +119,7 @@ export function ModelLineup() {
     }
   }, [setFocused]);
 
-  // Links like /#look-03 (from a product page) open that look.
+  // Links like /#look-03 open that look.
   useEffect(() => {
     const openFromHash = () => {
       const index = LOOKS.findIndex((look) => `#${look.id}` === window.location.hash);
@@ -246,7 +246,7 @@ export function ModelLineup() {
         tabIndex={0}
         role="group"
         aria-roledescription="carousel"
-        aria-label="Lineup of looks. Use the arrow keys to browse and Enter to shop the look at the front."
+        aria-label="Lineup of looks. Use the arrow keys to browse and Enter to see the look at the front."
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -290,7 +290,7 @@ export function ModelLineup() {
             figureHeight={figureHeight}
             focusShift={focusShift}
             isActive={index === activeIndex}
-            label={index === activeIndex ? `Shop the ${look.name} look` : `Bring the ${look.name} look to the front`}
+            label={index === activeIndex ? `See the ${look.name} look` : `Bring the ${look.name} look to the front`}
             onSelect={handleSelect}
             />
           ))}
@@ -301,7 +301,7 @@ export function ModelLineup() {
         {BRAND.collection} · {BRAND.season}
       </p>
       <p className="pointer-events-none absolute top-20 right-5 hidden text-right text-xs text-ink-soft md:top-28 md:right-10 md:block">
-        Drag to browse · click a model to shop the look
+        Drag to browse · click a model to see the look
       </p>
 
       <p className="sr-only" aria-live="polite">
@@ -331,9 +331,7 @@ export function ModelLineup() {
                 {active.name}
               </motion.h2>
             </AnimatePresence>
-            <p className="mt-2 text-sm text-ink-soft">
-              {active.pieces.length} pieces · {formatPrice(lookTotalCents(active))}
-            </p>
+            <p className="mt-2 max-w-sm text-sm text-ink-soft">{active.note}</p>
           </div>
           <div className={cx("flex items-center gap-2", !isOpen && "pointer-events-auto")}>
             <button
@@ -359,7 +357,7 @@ export function ModelLineup() {
               onClick={() => openLook(activeIndex)}
               className="h-12 rounded-full bg-ink px-6 text-sm font-medium whitespace-nowrap text-paper transition-[background-color,transform] duration-200 hover:bg-ink/85 active:scale-[0.97]"
             >
-              Shop this look
+              See the look
             </button>
           </div>
         </div>

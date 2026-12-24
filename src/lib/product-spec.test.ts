@@ -5,6 +5,7 @@ import { parseProductSpec } from "./product-spec";
 const valid = {
   name: "Everyday Tee",
   category: "tops",
+  type: "tees",
   price: 32,
   description: "A soft jersey tee.",
   colors: [
@@ -18,7 +19,14 @@ const valid = {
 describe("parseProductSpec", () => {
   it("turns a valid spec into a product", () => {
     const product = parseProductSpec(valid, "everyday-tee");
-    expect(product).toMatchObject({ slug: "everyday-tee", category: "tops", priceCents: 3200, recolor: true, hanger: true });
+    expect(product).toMatchObject({
+      slug: "everyday-tee",
+      category: "tops",
+      type: "tees",
+      priceCents: 3200,
+      recolor: true,
+      hanger: true,
+    });
     expect(product.colorways).toEqual([
       { id: "sage-green", name: "Sage Green", hex: "#8fa08a" },
       { id: "ink", name: "Ink", hex: "#1d2433" },
@@ -33,14 +41,14 @@ describe("parseProductSpec", () => {
   });
 
   it("fills in default sizes and details", () => {
-    const product = parseProductSpec({ ...valid, category: "bottoms", photos: { front: "front.png" } }, "plain-pant");
+    const product = parseProductSpec({ ...valid, category: "bottoms", type: "trousers", photos: { front: "front.png" } }, "plain-pant");
     expect(product.sizes.map((size) => size.label)).toEqual(["28", "30", "32", "34"]);
     expect(product.details).toEqual([]);
     expect(product.photos.back).toBeUndefined();
   });
 
   it("accepts dresses, with letter sizes by default", () => {
-    const product = parseProductSpec({ ...valid, category: "dresses" }, "slip-dress");
+    const product = parseProductSpec({ ...valid, category: "dresses", type: "evening-dresses" }, "slip-dress");
     expect(product.category).toBe("dresses");
     expect(product.sizes.map((size) => size.label)).toEqual(["XS", "S", "M", "L"]);
   });
@@ -49,6 +57,28 @@ describe("parseProductSpec", () => {
     const product = parseProductSpec({ ...valid, recolor: false, hanger: false }, "printed-tee");
     expect(product.recolor).toBe(false);
     expect(product.hanger).toBe(false);
+  });
+
+  it("lets one photo credit its own photographer", () => {
+    const back = { photo: "back.jpg", credit: { photographer: "Another", site: "Unsplash", url: "https://unsplash.com/photos/abcdef" } };
+    const { photos } = parseProductSpec({ ...valid, photos: { front: "front.jpg", back } }, "everyday-tee");
+    expect(photos.front.credit?.photographer).toBe("Someone");
+    expect(photos.back).toMatchObject({ source: "products/everyday-tee/back.jpg", credit: { photographer: "Another", site: "Unsplash" } });
+    const badBack = { photo: "back.jpg", credit: { photographer: "A", site: "Flickr", url: "https://x" } };
+    expect(() => parseProductSpec({ ...valid, photos: { front: "front.jpg", back: badBack } }, "a-b")).toThrow(/photos\.back\.credit\.site/);
+  });
+
+  it("keeps how far the piece hangs, in whole cm, and leaves it out when not given", () => {
+    expect(parseProductSpec({ ...valid, length: 36.4 }, "denim-short").length).toBe(36);
+    expect(parseProductSpec(valid, "everyday-tee")).not.toHaveProperty("length");
+    expect(() => parseProductSpec({ ...valid, length: 5 }, "a-b")).toThrow(/"length"/);
+    expect(() => parseProductSpec({ ...valid, length: "long" }, "a-b")).toThrow(/"length"/);
+  });
+
+  it("needs a type that belongs to the category, naming the ones that do", () => {
+    expect(() => parseProductSpec({ ...valid, type: undefined }, "everyday-tee")).toThrow(/"type" must be one of "tees", "shirts", "knitwear", "jackets" for tops/);
+    expect(() => parseProductSpec({ ...valid, type: "jeans" }, "everyday-tee")).toThrow(/"type"/);
+    expect(parseProductSpec({ ...valid, category: "bottoms", type: "jeans" }, "straight-jean").type).toBe("jeans");
   });
 
   it("lists every problem at once", () => {
@@ -72,6 +102,7 @@ describe("parseProductSpec", () => {
   it("accepts the template in products/_template", () => {
     const template = JSON.parse(readFileSync("products/_template/product.json", "utf8"));
     const product = parseProductSpec(template, "linen-overshirt");
+    expect(product.type).toBe("tees");
     expect(product.photos.front.source).toBe("products/linen-overshirt/front.jpg");
     expect(product.photos.back?.source).toBe("products/linen-overshirt/back.jpg");
   });

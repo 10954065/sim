@@ -1,6 +1,7 @@
 {
   "name": "Sequin Cocktail Dress",
   "category": "dresses",
+  "type": "evening-dresses",
   "price": 228,
   "description": "A sleeveless sheath covered in black sequins, with a sheer mesh yoke.",
   "details": [

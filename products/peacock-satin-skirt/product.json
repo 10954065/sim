@@ -1,6 +1,7 @@
 {
   "name": "Peacock Satin Skirt",
   "category": "bottoms",
+  "type": "skirts",
   "price": 88,
   "description": "A satin mini skirt in a vivid peacock feather print.",
   "details": [
@@ -42,5 +43,6 @@
     "url": "https://www.pexels.com/photo/19895985/"
   },
   "recolor": false,
-  "hanger": false
+  "hanger": false,
+  "length": 72
 }

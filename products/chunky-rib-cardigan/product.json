@@ -1,0 +1,56 @@
+{
+  "name": "Chunky Rib Cardigan",
+  "category": "tops",
+  "type": "knitwear",
+  "price": 118,
+  "description": "A thick, hand-feel rib knit with a deep V neck, horn-look buttons and dropped shoulders.",
+  "details": [
+    "Wool and alpaca blend",
+    "Relaxed fit",
+    "Five-button front",
+    "Hand wash cold, dry flat"
+  ],
+  "colors": [
+    {
+      "name": "Cherry",
+      "hex": "#b51c26"
+    },
+    {
+      "name": "Oat",
+      "hex": "#d9cbb0"
+    },
+    {
+      "name": "Forest",
+      "hex": "#2f4a3a"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "S",
+      "fit": "Chest 56 cm · Length 60 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Chest 59 cm · Length 62 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Chest 62 cm · Length 64 cm"
+    },
+    {
+      "label": "XL",
+      "fit": "Chest 65 cm · Length 66 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:36129313"
+  },
+  "credit": {
+    "photographer": "Polina Chistyakova",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/36129313/"
+  },
+  "recolor": true,
+  "hanger": false,
+  "length": 62
+}

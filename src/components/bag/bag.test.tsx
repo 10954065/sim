@@ -6,13 +6,13 @@ import { BagButton } from "./bag-button";
 import { BagDrawer } from "./bag-drawer";
 import { BagProvider, isKnownItem, useBag } from "./bag-provider";
 
-const hoodie = { productSlug: "fleece-hoodie", colorwayId: "cloud", size: "M" };
-const tee = { productSlug: "heavy-tee", colorwayId: "olive", size: "L" };
+const blazer = { productSlug: "linen-blazer", colorwayId: "navy", size: "M" };
+const tee = { productSlug: "everyday-tee", colorwayId: "sky", size: "L" };
 
 function AddButton() {
   const { add } = useBag();
   return (
-    <button type="button" onClick={() => add([hoodie, tee])}>
+    <button type="button" onClick={() => add([blazer, tee])}>
       Add test items
     </button>
   );
@@ -34,9 +34,9 @@ describe("bag", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add test items" }));
 
     const drawer = screen.getByRole("dialog", { name: /bag/i });
-    expect(within(drawer).getByText("Fleece Hoodie")).toBeInTheDocument();
-    expect(within(drawer).getByText("Cloud · M")).toBeInTheDocument();
-    expect(within(drawer).getByText("$126")).toBeInTheDocument();
+    expect(within(drawer).getByText("Linen Blazer")).toBeInTheDocument();
+    expect(within(drawer).getByText("Navy · M")).toBeInTheDocument();
+    expect(within(drawer).getByText("$230")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open bag, 2 items" })).toBeInTheDocument();
   });
 
@@ -45,14 +45,14 @@ describe("bag", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add test items" }));
     const drawer = screen.getByRole("dialog", { name: /bag/i });
 
-    await userEvent.click(within(drawer).getByRole("button", { name: "Add one Fleece Hoodie" }));
-    expect(within(drawer).getByText("$214")).toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole("button", { name: "Add one Linen Blazer" }));
+    expect(within(drawer).getByText("$428")).toBeInTheDocument();
 
-    await userEvent.click(within(drawer).getByRole("button", { name: "Remove one Fleece Hoodie" }));
+    await userEvent.click(within(drawer).getByRole("button", { name: "Remove one Linen Blazer" }));
     await userEvent.click(within(drawer).getAllByRole("button", { name: "Remove" })[0]);
-    expect(within(drawer).queryByText("Fleece Hoodie")).not.toBeInTheDocument();
+    expect(within(drawer).queryByText("Linen Blazer")).not.toBeInTheDocument();
     // The tee's line price and the subtotal are now the same.
-    expect(within(drawer).getAllByText("$38")).toHaveLength(2);
+    expect(within(drawer).getAllByText("$32")).toHaveLength(2);
   });
 
   it("saves the bag and restores it on the next visit", async () => {
@@ -101,10 +101,10 @@ describe("bag", () => {
   });
 
   it("rejects items the catalog does not have", () => {
-    expect(isKnownItem(hoodie)).toBe(true);
-    expect(isKnownItem({ ...hoodie, size: "XXL" })).toBe(false);
-    expect(isKnownItem({ ...hoodie, colorwayId: "plaid" })).toBe(false);
-    expect(isKnownItem({ ...hoodie, productSlug: "gone" })).toBe(false);
+    expect(isKnownItem(blazer)).toBe(true);
+    expect(isKnownItem({ ...blazer, size: "XXL" })).toBe(false);
+    expect(isKnownItem({ ...blazer, colorwayId: "plaid" })).toBe(false);
+    expect(isKnownItem({ ...blazer, productSlug: "gone" })).toBe(false);
   });
 
   it("refuses to work outside the provider", () => {

@@ -1,0 +1,56 @@
+{
+  "name": "Ripped Denim Short",
+  "category": "bottoms",
+  "type": "shorts",
+  "price": 58,
+  "description": "High-rise denim shorts with worn rips and rolled hems.",
+  "details": [
+    "Rigid cotton denim",
+    "High rise",
+    "Five pockets",
+    "Wash inside out"
+  ],
+  "colors": [
+    {
+      "name": "Light Wash",
+      "hex": "#a9c2dc"
+    },
+    {
+      "name": "Mid Wash",
+      "hex": "#6585ad"
+    },
+    {
+      "name": "Washed Black",
+      "hex": "#3b3c41"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Waist 62 cm · Inseam 9 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Waist 67 cm · Inseam 10 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Waist 72 cm · Inseam 11 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Waist 77 cm · Inseam 12 cm"
+    }
+  ],
+  "photos": {
+    "front": "front.jpg"
+  },
+  "credit": {
+    "photographer": "Engin Akyurt",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/4554337/"
+  },
+  "recolor": true,
+  "hanger": true,
+  "length": 36
+}

@@ -8,8 +8,7 @@ import { ArrowLeftIcon, ArrowRightIcon, BagIcon } from "@/components/ui/icons";
 import { SizePicker } from "@/components/ui/size-picker";
 import type { Colorway, GarmentView, Product } from "@/data/catalog";
 import { cx } from "@/lib/cx";
-import { categoryLabel, formatPrice, hasBackView, productPhotoCredits } from "@/lib/catalog";
-import { GarmentShot } from "./garment-shot";
+import { categoryLabel, formatPrice, garmentTypeLabel, hasBackView, productPhotoCredits } from "@/lib/catalog";
 import { HangingGarment, productHangLayout } from "./hanging-garment";
 import { TiltStage } from "./tilt-stage";
 
@@ -20,7 +19,6 @@ type Props = {
   position: { position: number; total: number };
   previous: Neighbour;
   next: Neighbour;
-  looks: readonly { id: string; name: string }[];
 };
 
 const pad = (n: number): string => String(n).padStart(2, "0");
@@ -36,7 +34,7 @@ const VIEWS: readonly GarmentView[] = ["front", "back"];
 /** Width / height of the stage box the hanging garment must fit in. */
 const STAGE_ASPECT = 4 / 5;
 
-export function ProductView({ product, position, previous, next, looks }: Props) {
+export function ProductView({ product, position, previous, next }: Props) {
   const { add } = useBag();
   const [colorwayId, setColorwayId] = useState(product.colorways[0].id);
   const [size, setSize] = useState<string | null>(null);
@@ -120,7 +118,11 @@ export function ProductView({ product, position, previous, next, looks }: Props)
 
       <div className="flex flex-col md:pt-10">
         <p className="text-xs tracking-[0.22em] text-ink-soft uppercase">
-          {categoryLabel(product.category)}
+          <Link href={`/shop#rail-${product.category}`} className="underline-offset-4 hover:text-ink hover:underline">
+            {categoryLabel(product.category)}
+          </Link>
+          <span aria-hidden="true"> / </span>
+          {garmentTypeLabel(product.type)}
         </p>
         <h1 className="mt-3 font-display text-[clamp(3rem,6vw,5.5rem)] leading-[0.92]">{product.name}</h1>
         <p className="mt-5 text-2xl tabular-nums">{formatPrice(product.priceCents)}</p>
@@ -158,8 +160,6 @@ export function ProductView({ product, position, previous, next, looks }: Props)
             </li>
           ))}
         </ul>
-
-        {looks.length > 0 && <WornIn looks={looks} productName={product.name} />}
 
         {credits.length > 0 && (
           <p className="mt-10 text-[11px] text-ink-faint">
@@ -254,32 +254,5 @@ function ColorDots({ colorways, value, onChange }: ColorDotsProps) {
         );
       })}
     </div>
-  );
-}
-
-function WornIn({ looks, productName }: { looks: readonly { id: string; name: string }[]; productName: string }) {
-  return (
-    <section aria-label={`Looks with the ${productName}`} className="mt-12 border-t border-line pt-6">
-      <h2 className="text-xs tracking-[0.22em] text-ink-soft uppercase">Worn in</h2>
-      <ul className="mt-4 flex flex-wrap gap-3">
-        {looks.map((look) => (
-          <li key={look.id}>
-            <Link
-              href={`/#${look.id}`}
-              className="group flex items-center gap-3 rounded-full border border-line py-1 pr-4 pl-1 transition-colors hover:border-ink"
-            >
-              <GarmentShot
-                shot={{ lookId: look.id, top: 0, bottom: 0.3 }}
-                alt=""
-                sizes="40px"
-                hasFade={false}
-                className="relative size-9 rounded-full bg-paper-deep"
-              />
-              <span className="text-sm">{look.name}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

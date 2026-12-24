@@ -1,15 +1,15 @@
 /**
- * Lifts each product's garment off its photo (an "invisible mannequin" shot),
- * front and back where a back photo exists, and writes neutral grey cut-outs
- * that the site recolors for every colorway.
+ * Lifts each product's garment off its photo and writes the cut-out the site hangs
+ * on its rails, front and back where a back photo exists. Garments are photographed
+ * on their own, the way they look in a shop: on a hanger, or laid flat. Recolorable
+ * garments are written in neutral grey, which the site multiplies by each colorway.
  *
- *   npm run garments                          every product
- *   npm run garments -- --only=fleece-hoodie  one product (or several, comma-separated)
- *   npm run garments -- --debug=C:/tmp/masks  also write the raw masks there
+ *   npm run garments                              every product
+ *   npm run garments -- --only=linen-blazer       one product (or several, comma-separated)
+ *   npm run garments -- --debug=C:/tmp/masks      also write the raw masks there
  *
- * Photos come from each product's photos in src/data/catalog.ts and are used at
- * full resolution. A clothing-segmentation model (downloaded once from Hugging
- * Face) finds the garment; background removal and segmentation run locally.
+ * Products come from products/<slug>/product.json. Background removal and a
+ * clothing-segmentation model (downloaded once from Hugging Face) run locally.
  */
 import { execFile } from "node:child_process";
 import { access, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
@@ -17,18 +17,11 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { pipeline, RawImage, type ImageSegmentationPipeline } from "@huggingface/transformers";
 import sharp from "sharp";
-import { BASE_PRODUCTS, LOOKS, type Category, type GarmentView, type Product } from "../src/data/catalog.ts";
+import type { Category, GarmentView, Product } from "../src/data/catalog.ts";
 import { parseProductSpec } from "../src/lib/product-spec.ts";
 import { ROOT, rasterImage, readRaster, type Raster } from "./lib/photos.mts";
 
 type Label = "Upper-clothes" | "Pants" | "Skirt" | "Dress" | "Belt";
-
-interface Tuning {
-  readonly labels: readonly Label[];
-  readonly standIns: readonly Label[];
-  /** Drop pale, colorless pixels (a white top worn underneath), smoothed into one clean region. */
-  readonly dropPale?: boolean;
-}
 
 interface Hang {
   readonly x: number;
@@ -49,6 +42,8 @@ type GarmentViews = { front: GarmentImage; back?: GarmentImage };
 
 const OUTPUT_DIR = join(ROOT, "public", "garments");
 const MANIFEST = join(ROOT, "src", "data", "garment-images.json");
+const PRODUCTS_DIR = join(ROOT, "products");
+const GENERATED = join(ROOT, "src", "data", "added-products.ts");
 const SEGMENTATION_MODEL = "Xenova/segformer_b2_clothes";
 /** What the segmenter calls each category. A dress on a hanger is often read as a top plus a skirt. */
 const CATEGORY_LABELS: Readonly<Record<Category, readonly Label[]>> = {
@@ -62,23 +57,25 @@ const STAND_IN_LABELS: Readonly<Record<Category, readonly Label[]>> = {
   bottoms: ["Dress"],
   dresses: [],
 };
-const PRODUCTS_DIR = join(ROOT, "products");
-const GENERATED = join(ROOT, "src", "data", "added-products.ts");
-/** A photo counts as "worn" when this share of the cut-out is a person's face, hair or limbs. */
+/** Warn when this share of the cut-out looks like a person: garments should be photographed on their own. */
 const PERSON_LABELS = new Set(["Face", "Hair", "Left-arm", "Right-arm", "Left-leg", "Right-leg"]);
-const PERSON_SHARE = 0.01;
+const WORN_WARNING_SHARE = 0.05;
 /** In a single-garment photo, recolor only the clothing when it covers this share of the cut-out. */
 const PARTIAL_TINT = [0.35, 0.96] as const;
 /** How far (share of photo height) the recolored region may grow past the segmenter's outline. */
 const TINT_REACH = 0.006;
-/** Width of the soft, anti-aliased outline (px) kept from the cut-out; inside it a worn garment is opaque. */
-const EDGE_PX = 2;
-
-/** Never filled in: a face inside a hood is the hood's opening. Hair over a collar is painted over. */
-const OPEN_LABELS = new Set(["Face", "Sunglasses"]);
-const CLOSE_RADIUS = 0.006;
-const WAISTBAND_SHARE = 0.85;
+/**
+ * A cast shadow is see-through (alpha below this), darker than a pale hanger against a pale
+ * wall (luminance below this), and at least this thick (share of photo height).
+ */
+const SHADOW_ALPHA = 200;
+const SHADOW_MAX_LUMINANCE = 190;
+const SHADOW_THICKNESS = 0.004;
 const MIN_PIECE_SHARE = 0.2;
+/** A garment hangs from its shoulders (or its hanger's bar): the first row this share as wide as its widest. */
+const SHOULDER_SHARE = 0.55;
+/** A drawn clip grips the waistband: the first row this share as wide, below any tie or tilted corner. */
+const WAISTBAND_SHARE = 0.35;
 const PADDING_PX = 8;
 const MAX_OUTPUT_HEIGHT = 1500;
 const CUTOUT_CACHE = join(ROOT, ".cache", "cutouts");
@@ -86,10 +83,10 @@ const CUTOUT_WORKER = join(ROOT, "scripts", "lib", "cutout-worker.mts");
 const run = promisify(execFile);
 
 /**
- * The person cut out of a photo. Background removal runs in its own process
+ * The photo with its background removed. Background removal runs in its own process
  * (its ONNX runtime clashes with the segmenter's) and is cached on disk.
  */
-async function personFor(source: string): Promise<Raster> {
+async function cutoutFor(source: string): Promise<Raster> {
   const cached = join(CUTOUT_CACHE, `${source.replace(/[^a-z0-9]+/gi, "-")}.png`);
   try {
     await access(cached);
@@ -102,64 +99,33 @@ async function personFor(source: string): Promise<Raster> {
   return readRaster(cached);
 }
 
-const TUNING: Readonly<Record<string, Partial<Tuning>>> = {
-  // Keep the pink jacket and drop the white top worn under it.
-  "cropped-zip": { dropPale: true },
-};
-
-function tuningFor(product: Product): Tuning {
-  const override = TUNING[product.slug] ?? {};
-  return {
-    labels: override.labels ?? CATEGORY_LABELS[product.category],
-    standIns: override.standIns ?? STAND_IN_LABELS[product.category],
-    dropPale: override.dropPale,
-  };
-}
-
-function sourceFor(product: Product, view: GarmentView): string | undefined {
-  const photo = product.photos[view];
-  if (!photo) return undefined;
-  if (!photo.source.startsWith("look:")) return photo.source;
-  const look = LOOKS.find((candidate) => candidate.id === photo.source.slice("look:".length));
-  if (!look) throw new Error(`${product.slug} ${view} photo points at unknown ${photo.source}`);
-  return look.photo.source;
-}
-
-async function segment(segmenter: ImageSegmentationPipeline, person: Raster, { labels, standIns }: Tuning) {
-  const flat = await rasterImage(person).flatten({ background: "#ffffff" }).png().toBuffer();
+/** Where the segmenter sees the product's kind of clothing, and how much of the cut-out looks like a person. */
+async function segment(segmenter: ImageSegmentationPipeline, cutout: Raster, category: Category) {
+  const flat = await rasterImage(cutout).flatten({ background: "#ffffff" }).png().toBuffer();
   const image = await RawImage.fromBlob(new Blob([new Uint8Array(flat)], { type: "image/png" }));
   const results = await segmenter(image);
-  const size = person.width * person.height;
+  const size = cutout.width * cutout.height;
   const target = new Uint8Array(size);
   const standIn = new Uint8Array(size);
-  const open = new Uint8Array(size);
   let personPixels = 0;
   for (const { label, mask } of results) {
     const isPerson = PERSON_LABELS.has(label ?? "");
-    const into = labels.includes(label as Label)
+    const into = CATEGORY_LABELS[category].includes(label as Label)
       ? target
-      : standIns.includes(label as Label)
+      : STAND_IN_LABELS[category].includes(label as Label)
         ? standIn
-        : OPEN_LABELS.has(label ?? "")
-          ? open
-          : null;
+        : null;
     for (let i = 0; i < size; i++) {
       if (mask.data[i * mask.channels] <= 127) continue;
       if (into) into[i] = 1;
-      if (isPerson && person.data[i * 4 + 3] > 32) personPixels++;
+      if (isPerson && cutout.data[i * 4 + 3] > 32) personPixels++;
     }
   }
   let opaque = 0;
-  for (let i = 0; i < size; i++) if (person.data[i * 4 + 3] > 32) opaque++;
+  for (let i = 0; i < size; i++) if (cutout.data[i * 4 + 3] > 32) opaque++;
   const area = (mask: Uint8Array) => mask.reduce((sum, value) => sum + value, 0);
-  const garment = area(standIn) > area(target) ? Uint8Array.from(target, (value, i) => value | standIn[i]) : target;
-  return { target: garment, open, personShare: personPixels / Math.max(1, opaque) };
-}
-
-function isPale(r: number, g: number, b: number): boolean {
-  const max = Math.max(r, g, b);
-  const saturation = max === 0 ? 0 : (max - Math.min(r, g, b)) / max;
-  return saturation < 0.25 && 0.2126 * r + 0.7152 * g + 0.0722 * b > 140;
+  const clothing = area(standIn) > area(target) ? Uint8Array.from(target, (value, i) => value | standIn[i]) : target;
+  return { clothing, personShare: personPixels / Math.max(1, opaque) };
 }
 
 /** Square-window dilation or erosion of a binary mask (separable, so it stays fast). */
@@ -226,7 +192,7 @@ function mainComponents(mask: Uint8Array, width: number, height: number): Uint8A
   return Uint8Array.from(labels, (label) => (label > 0 && sizes[label] >= minSize ? 1 : 0));
 }
 
-/** Pixels not reachable from the image border without crossing the mask: holes fully inside the garment. */
+/** Pixels not reachable from the image border without crossing the mask: holes fully inside it. */
 function enclosedHoles(mask: Uint8Array, width: number, height: number): Uint8Array {
   const outside = new Uint8Array(mask.length);
   const queue = new Int32Array(mask.length);
@@ -256,102 +222,85 @@ function enclosedHoles(mask: Uint8Array, width: number, height: number): Uint8Ar
   return Uint8Array.from(mask, (value, i) => (!value && !outside[i] ? 1 : 0));
 }
 
-/** Bottoms hang from a clean waistband: drop anything above the first full-width row. */
-function trimToWaistband(mask: Uint8Array, width: number, height: number): void {
-  const rowWidth = (y: number) => {
-    let count = 0;
-    for (let x = 0; x < width; x++) count += mask[y * width + x];
-    return count;
-  };
-  let top = 0;
-  while (top < height && rowWidth(top) === 0) top++;
-  let bottom = height - 1;
-  while (bottom > top && rowWidth(bottom) === 0) bottom--;
-  const searchEnd = top + Math.round((bottom - top) * 0.3);
-  let widest = 0;
-  for (let y = top; y <= searchEnd; y++) widest = Math.max(widest, rowWidth(y));
-  let waist = top;
-  while (waist < searchEnd && rowWidth(waist) < widest * WAISTBAND_SHARE) waist++;
-  mask.fill(0, 0, waist * width);
+/**
+ * The garment (plus its hanger, if the photo has one): the cut-out minus stray specks,
+ * edges shaved by a pixel. See-through parts (mesh, gaps between straps and hanger) stay see-through.
+ */
+function garmentMask({ data, width, height }: Raster): Uint8Array {
+  const opaque = Uint8Array.from({ length: width * height }, (_, i) => (data[i * 4 + 3] >= 32 ? 1 : 0));
+  return morph(mainComponents(opaque, width, height), width, height, 1, false);
 }
 
 /**
- * Garment mask, the holes to paint over (hands, fingers; faces and hair stay open), and the
- * solid pixels: the inside of the garment, made opaque even where the background removal
- * mistook pale fabric (white polka dots, a white print) for background.
+ * A garment hung on a wall casts a soft shadow that background removal keeps as a
+ * see-through grey blob beside it. Drop dim, see-through areas outside the clothing that are
+ * thick enough to be a shadow, with their thin tails; a pale hanger and its edges stay.
  */
-function garmentMask(person: Raster, target: Uint8Array, open: Uint8Array, tuning: Tuning, isBottom: boolean) {
-  const { data, width, height } = person;
-  // A pale top worn underneath must stay empty, never be filled back in. Smooth it so
-  // highlights on the garment and reflections on the top do not leave speckles.
-  let rejected: Uint8Array = new Uint8Array(width * height);
-  if (tuning.dropPale) {
-    for (let i = 0; i < rejected.length; i++) {
-      if (target[i] && isPale(data[i * 4], data[i * 4 + 1], data[i * 4 + 2])) rejected[i] = 1;
-    }
-    const smooth = Math.max(2, Math.round(height * 0.008));
-    rejected = morph(morph(rejected, width, height, smooth, false), width, height, smooth, true);
-    rejected = morph(morph(rejected, width, height, smooth * 2, true), width, height, smooth * 2, false);
-  }
-  let raw: Uint8Array = new Uint8Array(width * height);
-  for (let i = 0; i < raw.length; i++) {
-    if (target[i] && !rejected[i] && data[i * 4 + 3] >= 32) raw[i] = 1;
-  }
-  raw = mainComponents(raw, width, height);
-  if (isBottom) trimToWaistband(raw, width, height);
-
-  const radius = Math.max(2, Math.round(height * CLOSE_RADIUS));
-  const closed = morph(morph(raw, width, height, radius, true), width, height, radius, false);
-  const sealed = Uint8Array.from(raw, (value, i) => (value || (closed[i] && data[i * 4 + 3] > 32) ? 1 : 0));
-  const enclosed = enclosedHoles(sealed, width, height);
-
-  const holes = new Uint8Array(raw.length);
-  const restored = new Uint8Array(raw.length);
-  const mask = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) {
-    const isKept = !open[i] && !rejected[i];
-    const isFill = isKept && ((sealed[i] && !raw[i]) || (enclosed[i] && data[i * 4 + 3] > 32));
-    // The segmenter says garment but the background removal left it see-through: keep its own colors.
-    const isRestored = isKept && !isFill && enclosed[i] && target[i] === 1;
-    holes[i] = isFill ? 1 : 0;
-    restored[i] = isRestored ? 1 : 0;
-    mask[i] = raw[i] || holes[i] || restored[i] ? 1 : 0;
-  }
-  // Shave one pixel off the outline: it carries a light fringe from the photo's background.
-  const shaved = morph(mask, width, height, 1, false);
-  const inside = morph(shaved, width, height, EDGE_PX, false);
-  const solid = Uint8Array.from(shaved, (value, i) => (value && (inside[i] || restored[i]) ? 1 : 0));
-  return { mask: shaved, holes, solid };
+function dropCastShadow(mask: Uint8Array, cutout: Raster, clothing: Uint8Array): Uint8Array {
+  const { data, width, height } = cutout;
+  const region = clothingRegion(clothing, width, height);
+  const isDim = (i: number) => 0.2126 * data[i * 4] + 0.7152 * data[i * 4 + 1] + 0.0722 * data[i * 4 + 2] < SHADOW_MAX_LUMINANCE;
+  const soft = Uint8Array.from(mask, (value, i) => (value && data[i * 4 + 3] < SHADOW_ALPHA && !region[i] && isDim(i) ? 1 : 0));
+  const radius = Math.max(2, Math.round(height * SHADOW_THICKNESS));
+  const thick = morph(morph(soft, width, height, radius, false), width, height, radius, true);
+  const shadow = growWithin(thick, soft, width, height);
+  const kept = Uint8Array.from(mask, (value, i) => (value && !shadow[i] ? 1 : 0));
+  return mainComponents(kept, width, height);
 }
 
-/** Fills hole pixels with the average color of their filled neighbours, ring by ring. */
-function inpaint(rgba: Uint8ClampedArray, width: number, known: Uint8Array, holes: Uint8Array): void {
-  const isKnown = Uint8Array.from(known);
-  for (let pass = 0; pass < 600; pass++) {
-    const filled: number[] = [];
-    for (let i = 0; i < holes.length; i++) {
-      if (!holes[i] || isKnown[i]) continue;
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      let n = 0;
-      for (const offset of [-1, 1, -width, width, -width - 1, -width + 1, width - 1, width + 1]) {
-        const j = i + offset;
-        if (j < 0 || j >= holes.length || !isKnown[j]) continue;
-        r += rgba[j * 4];
-        g += rgba[j * 4 + 1];
-        b += rgba[j * 4 + 2];
-        n++;
+/** Every pixel of `within` 8-connected to a seed: a shadow's thin tails go with its body. */
+function growWithin(seeds: Uint8Array, within: Uint8Array, width: number, height: number): Uint8Array {
+  const grown = Uint8Array.from(seeds, (value, i) => (value && within[i] ? 1 : 0));
+  const queue = new Int32Array(grown.length);
+  let tail = 0;
+  for (let i = 0; i < grown.length; i++) if (grown[i]) queue[tail++] = i;
+  for (let head = 0; head < tail; head++) {
+    const i = queue[head];
+    const x = i % width;
+    const y = (i - x) / width;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+        const j = yy * width + xx;
+        if (within[j] && !grown[j]) {
+          grown[j] = 1;
+          queue[tail++] = j;
+        }
       }
-      if (n === 0) continue;
-      rgba[i * 4] = r / n;
-      rgba[i * 4 + 1] = g / n;
-      rgba[i * 4 + 2] = b / n;
-      filled.push(i);
     }
-    if (filled.length === 0) break;
-    for (const i of filled) isKnown[i] = 1;
   }
+  return grown;
+}
+
+/**
+ * The pixels to recolor: only what the segmenter calls clothing when the photo also shows
+ * a hanger or props (always, when the product says the photo has its own hanger), else everything.
+ */
+function tintRegionFor(
+  mask: Uint8Array,
+  clothing: Uint8Array,
+  { hasOwnHanger, width, height }: { hasOwnHanger: boolean; width: number; height: number },
+): Uint8Array {
+  let inMask = 0;
+  let clothed = 0;
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) continue;
+    inMask++;
+    if (clothing[i]) clothed++;
+  }
+  const share = clothed / Math.max(1, inMask);
+  if (share < PARTIAL_TINT[0] || (share > PARTIAL_TINT[1] && !hasOwnHanger)) return mask;
+  const region = clothingRegion(clothing, width, height);
+  return Uint8Array.from(mask, (value, i) => (value && region[i] ? 1 : 0));
+}
+
+/** The segmenter's outline of the clothing is coarse: fill its holes and let it reach the cut-out's edge. */
+function clothingRegion(clothing: Uint8Array, width: number, height: number): Uint8Array {
+  const holes = enclosedHoles(clothing, width, height);
+  const solid = Uint8Array.from(clothing, (value, i) => (value || holes[i] ? 1 : 0));
+  return morph(solid, width, height, Math.max(2, Math.round(height * TINT_REACH)), true);
 }
 
 /** Maps luminance so mid-tones sit near white: multiplying by a color then gives that color with real folds. */
@@ -390,15 +339,17 @@ function bounds(mask: Uint8Array, width: number, height: number) {
       maxY = Math.max(maxY, y);
     }
   }
-  if (maxX < 0) throw new Error("The garment mask is empty");
+  if (maxX < 0) throw new Error("Nothing was left after removing the background");
   const left = Math.max(0, minX - PADDING_PX);
   const top = Math.max(0, minY - PADDING_PX);
   return { left, top, width: Math.min(width, maxX + PADDING_PX + 1) - left, height: Math.min(height, maxY + PADDING_PX + 1) - top };
 }
 
 /**
- * Hook point and hanger span from the garment's outline. When the photo shows its own
- * hanger, x is the hook's tip (the top of the cut-out), so the garment swings from it.
+ * Hook point and hanger span from the garment's outline. y is where the garment hangs from:
+ * the shoulders of a top, the bar of a hanger in the photo, or the waistband of bottoms on a
+ * drawn clip hanger. When the photo shows its own hanger, x is the hook's tip (the top of the
+ * cut-out), so the garment swings from it.
  */
 function measureHang(mask: Uint8Array, width: number, height: number, isTop: boolean, hasOwnHanger: boolean): Hang {
   const row = (y: number): [number, number, number] => {
@@ -415,9 +366,9 @@ function measureHang(mask: Uint8Array, width: number, height: number, isTop: boo
   while (topRow < height && row(topRow)[2] === 0) topRow++;
   let widest = 0;
   for (let y = topRow; y < height; y++) widest = Math.max(widest, row(y)[2]);
-  let hangRow = isTop ? topRow : topRow + Math.round(height * 0.01);
-  // Tops hang from the shoulders: the first row at least 55% as wide as the garment.
-  if (isTop) while (hangRow < height && row(hangRow)[2] < widest * 0.55) hangRow++;
+  const minShare = isTop || hasOwnHanger ? SHOULDER_SHARE : WAISTBAND_SHARE;
+  let hangRow = topRow;
+  while (hangRow < height && row(hangRow)[2] < widest * minShare) hangRow++;
   const [first, last, span] = row(hangRow);
   const [hookFirst, hookLast] = row(topRow);
   const x = hasOwnHanger ? (hookFirst + hookLast) / 2 : (first + last) / 2;
@@ -432,6 +383,19 @@ async function writeMask(file: string, mask: Uint8Array, width: number, height: 
   await sharp(Buffer.from(mask.map((value) => value * 255)), { raw: { width, height, channels: 1 } }).png().toFile(file);
 }
 
+async function writeTintMask(file: string, region: Uint8Array, cutout: Raster, box: ReturnType<typeof bounds>) {
+  const alpha = new Uint8ClampedArray(cutout.width * cutout.height * 4);
+  for (let i = 0; i < region.length; i++) {
+    alpha.fill(255, i * 4, i * 4 + 3);
+    alpha[i * 4 + 3] = region[i] ? 255 : 0;
+  }
+  await rasterImage({ data: alpha, width: cutout.width, height: cutout.height })
+    .extract(box)
+    .resize({ height: MAX_OUTPUT_HEIGHT, withoutEnlargement: true })
+    .webp({ quality: 80, alphaQuality: 90 })
+    .toFile(file);
+}
+
 async function extract(
   segmenter: ImageSegmentationPipeline,
   product: Product,
@@ -439,38 +403,27 @@ async function extract(
   source: string,
   debugDir?: string,
 ): Promise<GarmentImage> {
-  const tuning = tuningFor(product);
-  const isBottom = product.category === "bottoms";
-  const person = await personFor(source);
-  const { target, open, personShare } = await segment(segmenter, person, tuning);
-  // A garment photographed on its own hanger is never worn, whatever its print looks like to the segmenter.
-  const isWorn = product.hanger !== false && personShare >= PERSON_SHARE;
-  if (isWorn && !target.some((value) => value === 1)) throw new Error(`No ${tuning.labels.join("/")} found on the model`);
-  // Worn: lift the garment off the person. On its own: the whole cut-out is the garment (plus any hanger).
-  const { mask, holes, solid } = isWorn
-    ? garmentMask(person, target, open, tuning, isBottom)
-    : singleGarmentMask(person);
-
-  const rgba = Uint8ClampedArray.from(person.data);
-  if (isWorn) inpaint(rgba, person.width, mask.map((value, i) => (value && !holes[i] ? 1 : 0)), holes);
+  const cutout = await cutoutFor(source);
+  const { clothing, personShare } = await segment(segmenter, cutout, product.category);
+  const mask = dropCastShadow(garmentMask(cutout), cutout, clothing);
+  const hasOwnHanger = product.hanger === false;
   const isTinted = product.recolor !== false;
-  const hasOwnHanger = product.hanger === false && !isWorn;
-  const tintRegion = isTinted
-    ? tintRegionFor(mask, target, { isWorn, hasOwnHanger, width: person.width, height: person.height })
-    : null;
+  const tintRegion = isTinted ? tintRegionFor(mask, clothing, { hasOwnHanger, width: cutout.width, height: cutout.height }) : null;
+
+  const rgba = Uint8ClampedArray.from(cutout.data);
   if (tintRegion) neutralize(rgba, tintRegion);
   for (let i = 0; i < mask.length; i++) {
-    rgba[i * 4 + 3] = !mask[i] ? 0 : holes[i] || solid[i] ? 255 : person.data[i * 4 + 3];
+    if (!mask[i]) rgba[i * 4 + 3] = 0;
   }
 
-  const box = bounds(mask, person.width, person.height);
+  const box = bounds(mask, cutout.width, cutout.height);
   const cropped = new Uint8Array(box.width * box.height);
   for (let y = 0; y < box.height; y++) {
-    for (let x = 0; x < box.width; x++) cropped[y * box.width + x] = mask[(y + box.top) * person.width + x + box.left];
+    for (let x = 0; x < box.width; x++) cropped[y * box.width + x] = mask[(y + box.top) * cutout.width + x + box.left];
   }
-  const hang = measureHang(cropped, box.width, box.height, !isBottom, hasOwnHanger);
+  const hang = measureHang(cropped, box.width, box.height, product.category !== "bottoms", hasOwnHanger);
 
-  const output = await rasterImage({ data: rgba, width: person.width, height: person.height })
+  const output = await rasterImage({ data: rgba, width: cutout.width, height: cutout.height })
     .extract(box)
     .resize({ height: MAX_OUTPUT_HEIGHT, withoutEnlargement: true })
     .webp({ quality: 90, alphaQuality: 95, effort: 5 })
@@ -479,24 +432,20 @@ async function extract(
   await writeFile(join(OUTPUT_DIR, `${name}.webp`), output.data);
   let tintMask: string | undefined;
   if (tintRegion && tintRegion !== mask) {
-    const alpha = new Uint8ClampedArray(person.width * person.height * 4);
-    for (let i = 0; i < tintRegion.length; i++) {
-      alpha.fill(255, i * 4, i * 4 + 3);
-      alpha[i * 4 + 3] = tintRegion[i] ? 255 : 0;
-    }
-    await rasterImage({ data: alpha, width: person.width, height: person.height })
-      .extract(box)
-      .resize({ height: MAX_OUTPUT_HEIGHT, withoutEnlargement: true })
-      .webp({ quality: 80, alphaQuality: 90 })
-      .toFile(join(OUTPUT_DIR, `${name}-tint.webp`));
+    await writeTintMask(join(OUTPUT_DIR, `${name}-tint.webp`), tintRegion, cutout, box);
     tintMask = `/garments/${name}-tint.webp`;
   }
-  process.stdout.write(`  ${name}: ${isWorn ? "worn by a model" : "on its own"}${tintMask ? ", recoloring the garment only" : ""}\n`);
+  if (!hasOwnHanger && personShare >= WORN_WARNING_SHARE) {
+    process.stdout.write(
+      `  warning: ${name} looks like it is being worn; photograph garments on their own, on a hanger or laid flat\n`,
+    );
+  }
+  if (tintMask) process.stdout.write(`  ${name}: recoloring the garment only, not its hanger\n`);
 
   if (debugDir) {
     await mkdir(debugDir, { recursive: true });
-    await writeMask(join(debugDir, `${name}-mask.png`), mask, person.width, person.height);
-    await writeMask(join(debugDir, `${name}-holes.png`), holes, person.width, person.height);
+    await writeMask(join(debugDir, `${name}-mask.png`), mask, cutout.width, cutout.height);
+    await writeMask(join(debugDir, `${name}-clothing.png`), clothing, cutout.width, cutout.height);
   }
   return {
     src: `/garments/${name}.webp`,
@@ -508,50 +457,8 @@ async function extract(
   };
 }
 
-/**
- * A garment photographed on its own: the cut-out minus stray specks, edges shaved by a pixel.
- * Its see-through parts (mesh, gaps between straps and hanger) stay see-through.
- */
-function singleGarmentMask(person: Raster): { mask: Uint8Array; holes: Uint8Array; solid: Uint8Array } {
-  const { data, width, height } = person;
-  const opaque = Uint8Array.from({ length: width * height }, (_, i) => (data[i * 4 + 3] >= 32 ? 1 : 0));
-  const none = new Uint8Array(width * height);
-  return { mask: morph(mainComponents(opaque, width, height), width, height, 1, false), holes: none, solid: none };
-}
-
-/**
- * The pixels to recolor. Worn garments: all of them. Single garments: only what the
- * segmenter calls clothing when the photo also shows a hanger or props (always, when
- * the product says the photo has its own hanger), else everything.
- */
-function tintRegionFor(
-  mask: Uint8Array,
-  clothing: Uint8Array,
-  { isWorn, hasOwnHanger, width, height }: { isWorn: boolean; hasOwnHanger: boolean; width: number; height: number },
-): Uint8Array {
-  if (isWorn) return mask;
-  let inMask = 0;
-  let clothed = 0;
-  for (let i = 0; i < mask.length; i++) {
-    if (!mask[i]) continue;
-    inMask++;
-    if (clothing[i]) clothed++;
-  }
-  const share = clothed / Math.max(1, inMask);
-  if (share < PARTIAL_TINT[0] || (share > PARTIAL_TINT[1] && !hasOwnHanger)) return mask;
-  const region = clothingRegion(clothing, width, height);
-  return Uint8Array.from(mask, (value, i) => (value && region[i] ? 1 : 0));
-}
-
-/** The segmenter's outline of the clothing is coarse: fill its holes and let it reach the cut-out's edge. */
-function clothingRegion(clothing: Uint8Array, width: number, height: number): Uint8Array {
-  const holes = enclosedHoles(clothing, width, height);
-  const solid = Uint8Array.from(clothing, (value, i) => (value || holes[i] ? 1 : 0));
-  return morph(solid, width, height, Math.max(2, Math.round(height * TINT_REACH)), true);
-}
-
-/** Garments added through products/<slug>/product.json. */
-async function loadAddedProducts(): Promise<Product[]> {
+/** Every product, from products/<slug>/product.json. */
+async function loadProducts(): Promise<Product[]> {
   let folders: string[];
   try {
     // Folders starting with "_" (like _template) are examples, not products.
@@ -561,8 +468,7 @@ async function loadAddedProducts(): Promise<Product[]> {
   } catch {
     return [];
   }
-  const taken = new Set(BASE_PRODUCTS.map((product) => product.slug));
-  const added: Product[] = [];
+  const products: Product[] = [];
   for (const folder of folders.sort()) {
     const specFile = join(PRODUCTS_DIR, folder, "product.json");
     let raw: unknown;
@@ -571,15 +477,12 @@ async function loadAddedProducts(): Promise<Product[]> {
     } catch (error: unknown) {
       throw new Error(`products/${folder}/product.json could not be read: ${error instanceof Error ? error.message : String(error)}`);
     }
-    const product = parseProductSpec(raw, folder);
-    if (taken.has(product.slug)) throw new Error(`products/${folder}: a product called "${product.slug}" already exists`);
-    taken.add(product.slug);
-    added.push(product);
+    products.push(parseProductSpec(raw, folder));
   }
-  return added;
+  return products;
 }
 
-async function writeAddedProducts(products: readonly Product[]): Promise<void> {
+async function writeProducts(products: readonly Product[]): Promise<void> {
   const header = `// Generated by \`npm run garments\` from the products/ folder. Do not edit by hand:
 // add or change a garment in products/<slug>/product.json and run the command again.
 import type { Product } from "./catalog.ts";
@@ -587,14 +490,27 @@ import type { Product } from "./catalog.ts";
   await writeFile(GENERATED, `${header}\nexport const ADDED_PRODUCTS: readonly Product[] = ${JSON.stringify(products, null, 2)};\n`);
 }
 
+async function extractViews(segmenter: ImageSegmentationPipeline, product: Product, debugDir?: string): Promise<GarmentViews> {
+  const views: Partial<GarmentViews> = {};
+  for (const view of ["front", "back"] as const) {
+    const source = product.photos[view]?.source;
+    if (!source) continue;
+    const started = performance.now();
+    views[view] = await extract(segmenter, product, view, source, debugDir);
+    const seconds = ((performance.now() - started) / 1000).toFixed(1);
+    process.stdout.write(`${product.slug} ${view}: ${views[view]?.width}x${views[view]?.height} in ${seconds}s\n`);
+  }
+  if (!views.front) throw new Error("it has no front photo");
+  return { front: views.front, ...(views.back ? { back: views.back } : {}) };
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const value = (name: string) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
   const only = value("only")?.split(",").filter(Boolean);
   const debugDir = value("debug");
-  const added = await loadAddedProducts();
-  await writeAddedProducts(added);
-  const allProducts = [...BASE_PRODUCTS, ...added];
+  const allProducts = await loadProducts();
+  await writeProducts(allProducts);
   const unknown = only?.filter((slug) => !allProducts.some((product) => product.slug === slug)) ?? [];
   if (unknown.length > 0) throw new Error(`No product has the slug "${unknown.join('", "')}"`);
   const products = allProducts.filter((product) => !only || only.includes(product.slug));
@@ -629,20 +545,6 @@ async function main(): Promise<void> {
   if (failures.length > 0) {
     throw new Error(`${failures.length} garment(s) could not be cut out; the others were saved:\n- ${failures.join("\n- ")}`);
   }
-}
-
-async function extractViews(segmenter: ImageSegmentationPipeline, product: Product, debugDir?: string): Promise<GarmentViews> {
-  const views: Partial<GarmentViews> = {};
-  for (const view of ["front", "back"] as const) {
-    const source = sourceFor(product, view);
-    if (!source) continue;
-    const started = performance.now();
-    views[view] = await extract(segmenter, product, view, source, debugDir);
-    const seconds = ((performance.now() - started) / 1000).toFixed(1);
-    process.stdout.write(`${product.slug} ${view}: ${views[view]?.width}x${views[view]?.height} in ${seconds}s\n`);
-  }
-  if (!views.front) throw new Error("it has no front photo");
-  return { front: views.front, ...(views.back ? { back: views.back } : {}) };
 }
 
 main().catch((error: unknown) => {

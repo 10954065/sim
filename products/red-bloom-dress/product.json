@@ -1,0 +1,48 @@
+{
+  "name": "Red Bloom Tee Dress",
+  "category": "dresses",
+  "type": "day-dresses",
+  "price": 112,
+  "description": "An easy T-shirt dress in silky jersey, scarlet with a spray of painted flowers down one side.",
+  "details": [
+    "Stretch viscose jersey",
+    "Straight fit",
+    "Side splits",
+    "Machine wash cold"
+  ],
+  "colors": [
+    {
+      "name": "Scarlet Floral",
+      "hex": "#d8323f"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Bust 82 cm · Waist 64 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Bust 87 cm · Waist 69 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Bust 92 cm · Waist 74 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Bust 97 cm · Waist 79 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:19895983"
+  },
+  "credit": {
+    "photographer": "Marcelo Verfe",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/19895983/"
+  },
+  "recolor": false,
+  "hanger": false,
+  "length": 95
+}

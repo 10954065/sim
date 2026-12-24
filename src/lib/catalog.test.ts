@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { LOOKS, PRODUCTS, type Look } from "@/data/catalog";
+import { CATEGORIES, GARMENT_TYPES, LOOKS, PRODUCTS } from "@/data/catalog";
 import {
   adjacentProducts,
   formatPrice,
+  garmentTypeLabel,
   getColorway,
   getGarmentImage,
   getLook,
-  hasBackView,
-  productPhotoCredits,
   getModelImage,
   getProduct,
-  lookTotalCents,
-  looksWithProduct,
+  hangingLengthCm,
+  hasBackView,
+  productPhotoCredits,
   productPosition,
-  resolveLook,
+  railSections,
 } from "./catalog";
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -37,31 +37,19 @@ describe("catalog data integrity", () => {
     }
   });
 
-  it("takes every garment photo from a known source", () => {
+  it("takes every garment photo from a stock site or the product's own folder, credited", () => {
     for (const product of PRODUCTS) {
       for (const photo of [product.photos.front, product.photos.back]) {
         if (!photo) continue;
-        if (photo.source.startsWith("look:")) {
-          expect(getLook(photo.source.slice(5)), product.slug).toBeDefined();
-        } else {
-          expect(photo.source).toMatch(/^(pexels|unsplash):/);
-          expect(photo.credit?.photographer.length).toBeGreaterThan(0);
-        }
+        expect(photo.source, product.slug).toMatch(/^(?:(?:pexels|unsplash):|products\/[a-z0-9-]+\/)/);
+        expect(photo.credit?.photographer.length, product.slug).toBeGreaterThan(0);
       }
     }
   });
 
-  it("references only existing products and colorways in every look", () => {
-    for (const look of LOOKS) {
-      expect(() => resolveLook(look)).not.toThrow();
-    }
-  });
-
-  it("dresses every model in exactly one top and one bottom", () => {
-    for (const look of LOOKS) {
-      const categories = resolveLook(look).map(({ product }) => product.category);
-      expect(categories.filter((c) => c === "tops")).toHaveLength(1);
-      expect(categories.filter((c) => c === "bottoms")).toHaveLength(1);
+  it("stocks every rail", () => {
+    for (const category of ["dresses", "tops", "bottoms"] as const) {
+      expect(PRODUCTS.filter((product) => product.category === category).length, category).toBeGreaterThan(2);
     }
   });
 
@@ -75,7 +63,7 @@ describe("catalog data integrity", () => {
 
 describe("lookups", () => {
   it("returns the product for a known slug", () => {
-    expect(getProduct("fleece-hoodie")?.name).toBe("Fleece Hoodie");
+    expect(getProduct("linen-blazer")?.name).toBe("Linen Blazer");
   });
 
   it("returns undefined for an unknown slug", () => {
@@ -83,9 +71,9 @@ describe("lookups", () => {
   });
 
   it("finds a colorway by id and returns undefined otherwise", () => {
-    const tee = getProduct("heavy-tee");
+    const tee = getProduct("everyday-tee");
     expect(tee).toBeDefined();
-    expect(getColorway(tee!, "olive")?.name).toBe("Olive");
+    expect(getColorway(tee!, "sky")?.name).toBe("Sky");
     expect(getColorway(tee!, "plaid")).toBeUndefined();
   });
 
@@ -132,48 +120,75 @@ describe("getGarmentImage", () => {
 
   it("throws for a product without a cut-out", () => {
     expect(() => getGarmentImage("nope")).toThrow(/nope/);
-    expect(() => getGarmentImage("bike-short", "back")).toThrow(/back/);
+    expect(() => getGarmentImage("boxy-black-tee", "back")).toThrow(/back/);
   });
 
-  it("credits the photographers of a product's photos", () => {
-    expect(productPhotoCredits(getProduct("fleece-hoodie")!).map((c) => c.photographer)).toEqual(["MART PRODUCTION"]);
-    expect(productPhotoCredits(getProduct("bike-short")!)[0].site).toBe("Unsplash");
-  });
-});
-
-describe("resolveLook", () => {
-  it("pairs each piece with its product and colorway, in order", () => {
-    const look = LOOKS[0];
-    const resolved = resolveLook(look);
-    expect(resolved.map(({ product }) => product.slug)).toEqual(
-      look.pieces.map((piece) => piece.productSlug),
-    );
-    expect(resolved.map(({ colorway }) => colorway.id)).toEqual(
-      look.pieces.map((piece) => piece.colorwayId),
-    );
+  it("credits each photographer of a product's photos once", () => {
+    const blazer = getProduct("linen-blazer")!;
+    expect(productPhotoCredits(blazer).map((c) => c.photographer)).toEqual(["Alexander Mass"]);
+    const turned = { ...blazer, photos: { front: blazer.photos.front, back: blazer.photos.front } };
+    expect(productPhotoCredits(turned)).toHaveLength(1);
   });
 
-  it("throws a descriptive error for a missing product", () => {
-    const broken: Look = { ...LOOKS[0], pieces: [{ productSlug: "ghost-coat", colorwayId: "black" }] };
-    expect(() => resolveLook(broken)).toThrow(/ghost-coat/);
-  });
-
-  it("throws a descriptive error for a missing colorway", () => {
-    const broken: Look = { ...LOOKS[0], pieces: [{ productSlug: "heavy-tee", colorwayId: "plaid" }] };
-    expect(() => resolveLook(broken)).toThrow(/plaid/);
+  it("credits a back photo taken by someone else as well", () => {
+    const tee = getProduct("everyday-tee")!;
+    expect(productPhotoCredits(tee).map((c) => c.photographer)).toEqual(["Mr. Mockup", "mockupbee"]);
   });
 });
 
-describe("lookTotalCents", () => {
-  it("adds up the price of every piece", () => {
-    const look: Look = {
-      ...LOOKS[0],
-      pieces: [
-        { productSlug: "heavy-tee", colorwayId: "black" },
-        { productSlug: "straight-jeans", colorwayId: "black" },
-      ],
-    };
-    expect(lookTotalCents(look)).toBe(3800 + 9800);
+describe("rail sections", () => {
+  it("files every product under a type of its own category", () => {
+    for (const product of PRODUCTS) {
+      const type = GARMENT_TYPES.find((entry) => entry.id === product.type);
+      expect(type?.category, product.slug).toBe(product.category);
+    }
+  });
+
+  it("groups pieces by type in the order the sections hang, leaving out empty ones", () => {
+    const pieces = ["ripped-denim-short", "light-wash-jean", "peacock-satin-skirt", "indigo-straight-jean"].map(
+      (slug) => getProduct(slug)!,
+    );
+    const sections = railSections(pieces);
+    expect(sections.map((section) => section.type.label)).toEqual(["Jeans", "Skirts", "Shorts"]);
+    expect(sections[0].products.map((product) => product.slug)).toEqual(["light-wash-jean", "indigo-straight-jean"]);
+  });
+
+  it("lists the sections rail by rail, in the order the rails hang", () => {
+    const rails = GARMENT_TYPES.map((type) => type.category).filter((rail, i, all) => i === 0 || all[i - 1] !== rail);
+    expect(rails).toEqual(CATEGORIES.map((category) => category.id));
+  });
+
+  it("keeps the whole catalog in the order it hangs, so paging through pieces follows the rails", () => {
+    expect(railSections(PRODUCTS).flatMap((section) => section.products)).toEqual(PRODUCTS);
+  });
+
+  it("keeps every product when sorting the whole collection", () => {
+    const sections = railSections(PRODUCTS);
+    expect(sections.flatMap((section) => section.products)).toHaveLength(PRODUCTS.length);
+    expect(sections[0].type.id).toBe("day-dresses");
+  });
+
+  it("names each section", () => {
+    expect(garmentTypeLabel("evening-dresses")).toBe("Evening dresses");
+    expect(garmentTypeLabel("tees")).toBe("T-shirts");
+  });
+});
+
+describe("hangingLengthCm", () => {
+  it("uses the length a product gives", () => {
+    expect(hangingLengthCm(getProduct("ripped-denim-short")!)).toBe(36);
+  });
+
+  it("falls back to a length for the category", () => {
+    const dress = { ...getProduct("red-bloom-dress")!, length: undefined };
+    const top = { ...getProduct("everyday-tee")!, length: undefined };
+    expect(hangingLengthCm(dress)).toBeGreaterThan(hangingLengthCm(top));
+  });
+
+  it("hangs shorts higher than full-length trousers", () => {
+    expect(hangingLengthCm(getProduct("ripped-denim-short")!)).toBeLessThan(
+      hangingLengthCm(getProduct("bow-hem-trouser")!),
+    );
   });
 });
 
@@ -206,19 +221,5 @@ describe("productPosition and adjacentProducts", () => {
     expect(adjacentProducts(first.slug).previous.slug).toBe(last.slug);
     expect(adjacentProducts(last.slug).next.slug).toBe(first.slug);
     expect(adjacentProducts(first.slug).next.slug).toBe(PRODUCTS[1].slug);
-  });
-});
-
-describe("looksWithProduct", () => {
-  it("lists every look that includes the product", () => {
-    const looks = looksWithProduct("heavy-tee");
-    expect(looks.length).toBeGreaterThan(1);
-    for (const look of looks) {
-      expect(look.pieces.some((p) => p.productSlug === "heavy-tee")).toBe(true);
-    }
-  });
-
-  it("returns an empty list for an unknown product", () => {
-    expect(looksWithProduct("nope")).toEqual([]);
   });
 });

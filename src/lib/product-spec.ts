@@ -1,9 +1,10 @@
 /**
  * Validates a garment added through the products/ folder (products/<slug>/product.json)
  * and turns it into a catalog Product. Used by scripts/extract-garments.mts, so it
- * must stay free of path aliases and runtime imports.
+ * must stay free of path aliases; its only runtime import is the dependency-free type list.
  */
 import type { Category, Colorway, GarmentPhoto, PhotoCredit, Product, SizeOption } from "../data/catalog.ts";
+import { GARMENT_TYPES, type GarmentType } from "../data/garment-types.ts";
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -11,6 +12,9 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const PHOTO = /^(?:pexels:\d{4,12}|unsplash:[A-Za-z0-9_-]{6,20}|[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.(?:jpe?g|png|webp))$/;
 const MAX_COLORS = 8;
 const MAX_DETAILS = 8;
+/** How far a piece may hang below its hanger: from a cropped top to a floor-length gown. */
+const MIN_LENGTH_CM = 20;
+const MAX_LENGTH_CM = 200;
 
 const trueToSize = (labels: readonly string[]): readonly SizeOption[] =>
   labels.map((label) => ({ label, fit: "True to size" }));
@@ -23,6 +27,15 @@ const DEFAULT_SIZES: Readonly<Record<Category, readonly SizeOption[]>> = {
 
 const isCategory = (value: unknown): value is Category =>
   typeof value === "string" && Object.hasOwn(DEFAULT_SIZES, value);
+
+/** The rail section a piece hangs in: one of the types its category is divided into. */
+function garmentType(value: unknown, category: Category, problems: string[]): GarmentType {
+  const allowed = GARMENT_TYPES.filter((type) => type.category === category);
+  const match = allowed.find((type) => type.id === value);
+  if (match) return match.id;
+  problems.push(`"type" must be one of ${allowed.map((type) => `"${type.id}"`).join(", ")} for ${category}`);
+  return allowed[0].id;
+}
 
 type Json = Record<string, unknown>;
 
@@ -41,24 +54,37 @@ function text(value: unknown, field: string, max: number, problems: string[]): s
   return "";
 }
 
-function photo(value: unknown, field: string, slug: string, credit: PhotoCredit | undefined, problems: string[]) {
-  if (typeof value !== "string" || !PHOTO.test(value)) {
+/**
+ * One photo: "pexels:<id>", "unsplash:<id>" or a file in the product folder, or
+ * { "photo": ..., "credit": {...} } when its photographer differs from the product's.
+ */
+function photo(
+  value: unknown,
+  field: string,
+  slug: string,
+  productCredit: PhotoCredit | undefined,
+  problems: string[],
+) {
+  const name = isRecord(value) ? value.photo : value;
+  const ownCredit = isRecord(value) ? credit(value.credit, `${field}.credit`, problems) : undefined;
+  if (typeof name !== "string" || !PHOTO.test(name)) {
     problems.push(`"${field}" must be "pexels:<id>", "unsplash:<id>" or a .jpg/.png/.webp file in the product folder`);
     return undefined;
   }
-  const source = value.includes(":") ? value : `products/${slug}/${value}`;
-  const result: GarmentPhoto = credit ? { source, credit } : { source };
+  const source = name.includes(":") ? name : `products/${slug}/${name}`;
+  const photoCredit = ownCredit ?? productCredit;
+  const result: GarmentPhoto = photoCredit ? { source, credit: photoCredit } : { source };
   return result;
 }
 
-function credit(value: unknown, problems: string[]): PhotoCredit | undefined {
+function credit(value: unknown, field: string, problems: string[]): PhotoCredit | undefined {
   if (value === undefined) return undefined;
   if (!isRecord(value) || typeof value.photographer !== "string" || typeof value.url !== "string") {
-    problems.push(`"credit" must have "photographer", "site" and "url"`);
+    problems.push(`"${field}" must have "photographer", "site" and "url"`);
     return undefined;
   }
-  if (value.site !== "Pexels" && value.site !== "Unsplash") problems.push(`"credit.site" must be "Pexels" or "Unsplash"`);
-  if (!/^https:\/\//.test(value.url)) problems.push(`"credit.url" must start with https://`);
+  if (value.site !== "Pexels" && value.site !== "Unsplash") problems.push(`"${field}.site" must be "Pexels" or "Unsplash"`);
+  if (!/^https:\/\//.test(value.url)) problems.push(`"${field}.url" must start with https://`);
   return { photographer: value.photographer, site: value.site === "Unsplash" ? "Unsplash" : "Pexels", photoUrl: value.url };
 }
 
@@ -100,13 +126,14 @@ export function parseProductSpec(raw: unknown, slug: string): Product {
   const name = text(raw.name, "name", 60, problems);
   const category: Category = isCategory(raw.category) ? raw.category : "tops";
   if (!isCategory(raw.category)) problems.push(`"category" must be "tops", "bottoms" or "dresses"`);
+  const type = garmentType(raw.type, category, problems);
   const isValidPrice = typeof raw.price === "number" && raw.price > 0 && raw.price < 100_000;
   if (!isValidPrice) problems.push(`"price" must be a price in dollars, like 88`);
   const description = text(raw.description, "description", 400, problems);
   const details = Array.isArray(raw.details) ? raw.details.filter((d): d is string => typeof d === "string") : [];
   if (details.length > MAX_DETAILS) problems.push(`"details" can list at most ${MAX_DETAILS} lines`);
 
-  const photoCredit = credit(raw.credit, problems);
+  const photoCredit = credit(raw.credit, "credit", problems);
   const photos = isRecord(raw.photos) ? raw.photos : {};
   const front = photo(photos.front, "photos.front", slug, photoCredit, problems);
   const back = photos.back === undefined ? undefined : photo(photos.back, "photos.back", slug, photoCredit, problems);
@@ -116,6 +143,11 @@ export function parseProductSpec(raw: unknown, slug: string): Product {
   for (const flag of ["recolor", "hanger"] as const) {
     if (raw[flag] !== undefined && typeof raw[flag] !== "boolean") problems.push(`"${flag}" must be true or false`);
   }
+  const isValidLength =
+    raw.length === undefined ||
+    (typeof raw.length === "number" && raw.length >= MIN_LENGTH_CM && raw.length <= MAX_LENGTH_CM);
+  if (!isValidLength)
+    problems.push(`"length" must be how far it hangs in cm, from ${MIN_LENGTH_CM} to ${MAX_LENGTH_CM}`);
   if (problems.length > 0 || !front) {
     throw new Error(`${where} has problems:\n- ${problems.join("\n- ")}`);
   }
@@ -124,6 +156,7 @@ export function parseProductSpec(raw: unknown, slug: string): Product {
     slug,
     name,
     category,
+    type,
     priceCents: Math.round((raw.price as number) * 100),
     description,
     details: details.slice(0, MAX_DETAILS),
@@ -132,5 +165,6 @@ export function parseProductSpec(raw: unknown, slug: string): Product {
     photos: back ? { front, back } : { front },
     recolor: raw.recolor !== false,
     hanger: raw.hanger !== false,
+    ...(typeof raw.length === "number" ? { length: Math.round(raw.length) } : {}),
   };
 }

@@ -1,6 +1,7 @@
 {
   "name": "Linen Blazer",
   "category": "tops",
+  "type": "jackets",
   "price": 198,
   "description": "A single-breasted blazer in a washed linen blend, with notch lapels and flap pockets.",
   "details": [
@@ -53,5 +54,6 @@
     "site": "Pexels",
     "url": "https://www.pexels.com/photo/32427323/"
   },
-  "hanger": false
+  "hanger": false,
+  "length": 74
 }

@@ -1,0 +1,48 @@
+{
+  "name": "Ribbon Tulle Skirt",
+  "category": "bottoms",
+  "type": "skirts",
+  "price": 88,
+  "description": "A full skirt built from layers of tulle ribbon that move as you walk.",
+  "details": [
+    "Polyamide tulle",
+    "High waist",
+    "Concealed side zip",
+    "Hand wash cold"
+  ],
+  "colors": [
+    {
+      "name": "Black",
+      "hex": "#1c1c1e"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Waist 62 cm · Length 58 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Waist 67 cm · Length 59 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Waist 72 cm · Length 60 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Waist 77 cm · Length 61 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:6044015"
+  },
+  "credit": {
+    "photographer": "Skylar Kang",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/6044015/"
+  },
+  "recolor": false,
+  "hanger": true,
+  "length": 60
+}

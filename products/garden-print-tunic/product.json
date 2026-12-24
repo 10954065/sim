@@ -1,0 +1,48 @@
+{
+  "name": "Garden Print Tunic",
+  "category": "tops",
+  "type": "shirts",
+  "price": 96,
+  "description": "A loose off-shoulder tunic in floaty crepe, printed with bright garden flowers, with bell sleeves and a ruffled hem.",
+  "details": [
+    "Viscose crepe",
+    "Relaxed fit",
+    "Elasticated neckline",
+    "Hand wash cold"
+  ],
+  "colors": [
+    {
+      "name": "Black Garden",
+      "hex": "#1f1d22"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Bust 84 cm · Waist 80 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Bust 89 cm · Waist 85 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Bust 94 cm · Waist 90 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Bust 99 cm · Waist 95 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:19895953"
+  },
+  "credit": {
+    "photographer": "Marcelo Verfe",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/19895953/"
+  },
+  "recolor": false,
+  "hanger": false,
+  "length": 80
+}

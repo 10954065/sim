@@ -1,0 +1,48 @@
+{
+  "name": "Doodle Print Tee",
+  "category": "tops",
+  "type": "tees",
+  "price": 42,
+  "description": "A washed cotton tee with a hand-drawn flower print across the chest.",
+  "details": [
+    "Garment-washed cotton jersey",
+    "Regular fit",
+    "Screen-printed front",
+    "Machine wash cold, inside out"
+  ],
+  "colors": [
+    {
+      "name": "Washed Blue",
+      "hex": "#5b7fa6"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "S",
+      "fit": "Chest 52 cm · Length 70 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Chest 55 cm · Length 72 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Chest 58 cm · Length 74 cm"
+    },
+    {
+      "label": "XL",
+      "fit": "Chest 61 cm · Length 76 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:22613978"
+  },
+  "credit": {
+    "photographer": "Ali Babajahdi",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/22613978/"
+  },
+  "recolor": false,
+  "hanger": false,
+  "length": 72
+}

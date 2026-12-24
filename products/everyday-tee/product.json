@@ -1,0 +1,68 @@
+{
+  "name": "Everyday Tee",
+  "category": "tops",
+  "type": "tees",
+  "price": 32,
+  "description": "A soft cotton tee with a close crew neck. The one you reach for first.",
+  "details": [
+    "180 gsm cotton jersey",
+    "Regular fit",
+    "Taped shoulders",
+    "Machine wash cold"
+  ],
+  "colors": [
+    {
+      "name": "White",
+      "hex": "#f3f1ec"
+    },
+    {
+      "name": "Sky",
+      "hex": "#a9c2dc"
+    },
+    {
+      "name": "Sage",
+      "hex": "#aab79d"
+    },
+    {
+      "name": "Butter",
+      "hex": "#efd98f"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "S",
+      "fit": "Chest 52 cm · Length 70 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Chest 55 cm · Length 72 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Chest 58 cm · Length 74 cm"
+    },
+    {
+      "label": "XL",
+      "fit": "Chest 61 cm · Length 76 cm"
+    }
+  ],
+  "photos": {
+    "front": "front.jpg",
+    "back": {
+      "photo": "back.jpg",
+      "credit": {
+        "photographer": "mockupbee",
+        "site": "Pexels",
+        "url": "https://www.pexels.com/photo/12039633/"
+      }
+    }
+  },
+  "credit": {
+    "photographer": "Mr. Mockup",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/12025472/"
+  },
+  "recolor": true,
+  "hanger": true,
+  "length": 70
+}

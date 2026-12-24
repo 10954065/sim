@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { BAG_STORAGE_KEY, EMPTY_BAG, createBagStore, type BagStorage } from "./bag-store";
 
-const hoodie = { productSlug: "fleece-hoodie", colorwayId: "cloud", size: "M" };
+const blazer = { productSlug: "linen-blazer", colorwayId: "navy", size: "M" };
 
 function memoryStorage(initial: Record<string, string> = {}): BagStorage & { data: Record<string, string> } {
   const data = { ...initial };
@@ -24,11 +24,11 @@ describe("createBagStore", () => {
 
   it("restores a saved bag and drops items the catalog no longer has", () => {
     const saved = JSON.stringify([
-      { ...hoodie, quantity: 2 },
-      { ...hoodie, productSlug: "retired", quantity: 1 },
+      { ...blazer, quantity: 2 },
+      { ...blazer, productSlug: "retired", quantity: 1 },
     ]);
     const store = createBagStore(memoryStorage({ [BAG_STORAGE_KEY]: saved }), (item) => item.productSlug !== "retired");
-    expect(store.getSnapshot()).toEqual([{ ...hoodie, quantity: 2 }]);
+    expect(store.getSnapshot()).toEqual([{ ...blazer, quantity: 2 }]);
   });
 
   it("returns the same snapshot until something changes", () => {
@@ -42,10 +42,10 @@ describe("createBagStore", () => {
     const listener = vi.fn();
     store.subscribe(listener);
 
-    store.dispatch({ type: "add", items: [hoodie] });
+    store.dispatch({ type: "add", items: [blazer] });
 
-    expect(store.getSnapshot()).toEqual([{ ...hoodie, quantity: 1 }]);
-    expect(JSON.parse(storage.data[BAG_STORAGE_KEY])).toEqual([{ ...hoodie, quantity: 1 }]);
+    expect(store.getSnapshot()).toEqual([{ ...blazer, quantity: 1 }]);
+    expect(JSON.parse(storage.data[BAG_STORAGE_KEY])).toEqual([{ ...blazer, quantity: 1 }]);
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
@@ -69,8 +69,8 @@ describe("createBagStore", () => {
     };
     for (const storage of [null, broken]) {
       const store = createBagStore(storage, allowAll);
-      store.dispatch({ type: "add", items: [hoodie] });
-      expect(store.getSnapshot()).toEqual([{ ...hoodie, quantity: 1 }]);
+      store.dispatch({ type: "add", items: [blazer] });
+      expect(store.getSnapshot()).toEqual([{ ...blazer, quantity: 1 }]);
     }
   });
 
@@ -80,10 +80,10 @@ describe("createBagStore", () => {
     const listener = vi.fn();
     store.subscribe(listener);
 
-    const fromOtherTab = JSON.stringify([{ ...hoodie, quantity: 3 }]);
+    const fromOtherTab = JSON.stringify([{ ...blazer, quantity: 3 }]);
     window.dispatchEvent(new StorageEvent("storage", { key: BAG_STORAGE_KEY, newValue: fromOtherTab }));
 
-    expect(store.getSnapshot()).toEqual([{ ...hoodie, quantity: 3 }]);
+    expect(store.getSnapshot()).toEqual([{ ...blazer, quantity: 3 }]);
     expect(listener).toHaveBeenCalledTimes(1);
   });
 

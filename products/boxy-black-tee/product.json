@@ -1,0 +1,48 @@
+{
+  "name": "Boxy Black Tee",
+  "category": "tops",
+  "type": "tees",
+  "price": 38,
+  "description": "A heavyweight tee cut short and wide, with a flat rib collar.",
+  "details": [
+    "240 gsm combed cotton",
+    "Boxy fit",
+    "Pre-shrunk",
+    "Machine wash cold"
+  ],
+  "colors": [
+    {
+      "name": "Black",
+      "hex": "#1b1b1d"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "S",
+      "fit": "Chest 54 cm · Length 66 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Chest 57 cm · Length 68 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Chest 60 cm · Length 70 cm"
+    },
+    {
+      "label": "XL",
+      "fit": "Chest 63 cm · Length 72 cm"
+    }
+  ],
+  "photos": {
+    "front": "front.jpg"
+  },
+  "credit": {
+    "photographer": "Hanna Pad",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/8532616/"
+  },
+  "recolor": false,
+  "hanger": false,
+  "length": 68
+}

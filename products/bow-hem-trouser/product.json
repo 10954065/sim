@@ -1,0 +1,48 @@
+{
+  "name": "Bow Hem Trouser",
+  "category": "bottoms",
+  "type": "trousers",
+  "price": 128,
+  "description": "Soft wide trousers in two tones of brushed cotton, with bows and long ties at the hem.",
+  "details": [
+    "Brushed cotton",
+    "Mid rise, wide leg",
+    "Tie details at the hem",
+    "Machine wash cold"
+  ],
+  "colors": [
+    {
+      "name": "Olive & Sand",
+      "hex": "#4b4433"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "XS",
+      "fit": "Waist 62 cm · Inseam 76 cm"
+    },
+    {
+      "label": "S",
+      "fit": "Waist 67 cm · Inseam 77 cm"
+    },
+    {
+      "label": "M",
+      "fit": "Waist 72 cm · Inseam 78 cm"
+    },
+    {
+      "label": "L",
+      "fit": "Waist 77 cm · Inseam 79 cm"
+    }
+  ],
+  "photos": {
+    "front": "pexels:6046228"
+  },
+  "credit": {
+    "photographer": "Skylar Kang",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/6046228/"
+  },
+  "recolor": false,
+  "hanger": true,
+  "length": 100
+}

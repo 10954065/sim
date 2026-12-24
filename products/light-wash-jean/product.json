@@ -1,0 +1,48 @@
+{
+  "name": "Light Wash Straight Jean",
+  "category": "bottoms",
+  "type": "jeans",
+  "price": 98,
+  "description": "Mid-rise jeans in stonewashed denim with a straight leg, shown folded over the hanger.",
+  "details": [
+    "13 oz cotton denim",
+    "Straight leg, mid rise",
+    "Five pockets",
+    "Wash inside out"
+  ],
+  "colors": [
+    {
+      "name": "Light Wash",
+      "hex": "#8fb0d0"
+    }
+  ],
+  "sizes": [
+    {
+      "label": "28",
+      "fit": "Waist 72 cm · Inseam 80 cm"
+    },
+    {
+      "label": "30",
+      "fit": "Waist 77 cm · Inseam 81 cm"
+    },
+    {
+      "label": "32",
+      "fit": "Waist 82 cm · Inseam 82 cm"
+    },
+    {
+      "label": "34",
+      "fit": "Waist 87 cm · Inseam 83 cm"
+    }
+  ],
+  "photos": {
+    "front": "front.jpg"
+  },
+  "credit": {
+    "photographer": "Mica Asato",
+    "site": "Pexels",
+    "url": "https://www.pexels.com/photo/1082528/"
+  },
+  "recolor": false,
+  "hanger": false,
+  "length": 55
+}

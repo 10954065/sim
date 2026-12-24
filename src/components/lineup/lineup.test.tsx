@@ -1,20 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { BagDrawer } from "@/components/bag/bag-drawer";
-import { BagProvider } from "@/components/bag/bag-provider";
 import { LOOKS } from "@/data/catalog";
 import { ModelLineup } from "./model-lineup";
 
 const START = Math.floor(LOOKS.length / 2);
 
 function renderLineup() {
-  return render(
-    <BagProvider>
-      <ModelLineup />
-      <BagDrawer />
-    </BagProvider>,
-  );
+  return render(<ModelLineup />);
 }
 
 function stage() {
@@ -45,35 +38,26 @@ describe("ModelLineup", () => {
     await userEvent.click(screen.getByRole("button", { name: `Bring the ${neighbour.name} look to the front` }));
     expect(await screen.findByRole("heading", { level: 2, name: neighbour.name })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: `Shop the ${neighbour.name} look` }));
+    await userEvent.click(screen.getByRole("button", { name: `See the ${neighbour.name} look` }));
     expect(screen.getByRole("complementary", { name: neighbour.name })).toBeInTheDocument();
   });
 
-  it("opens the look panel and adds the whole look once every size is chosen", async () => {
+  it("opens a lookbook card with the look's note and credit, and sends shoppers to the rails", async () => {
     renderLineup();
-    await userEvent.click(screen.getByRole("button", { name: "Shop this look" }));
-    const panel = screen.getByRole("complementary", { name: LOOKS[START].name });
-    const addLook = within(panel).getByRole("button", { name: "Choose a size for each piece" });
-    expect(addLook).toBeDisabled();
+    const look = LOOKS[START];
+    expect(screen.getByText(look.note)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "See the look" }));
 
-    for (const group of within(panel).getAllByRole("radiogroup")) {
-      await userEvent.click(within(group).getAllByRole("radio")[1]);
-    }
-    await userEvent.click(within(panel).getByRole("button", { name: "Add the whole look" }));
-
-    const drawer = screen.getByRole("dialog", { name: /bag/i });
-    expect(within(drawer).getAllByRole("listitem")).toHaveLength(LOOKS[START].pieces.length);
-  });
-
-  it("adds a single piece from the look panel", async () => {
-    renderLineup();
-    await userEvent.click(screen.getByRole("button", { name: "Shop this look" }));
-    const panel = screen.getByRole("complementary", { name: LOOKS[START].name });
-    const [firstGroup] = within(panel).getAllByRole("radiogroup");
-    await userEvent.click(within(firstGroup).getAllByRole("radio")[0]);
-    const [addFirst] = within(panel).getAllByRole("button", { name: /^Add .* to bag$/ });
-    await userEvent.click(addFirst);
-    expect(within(screen.getByRole("dialog", { name: /bag/i })).getAllByRole("listitem")).toHaveLength(1);
+    const panel = screen.getByRole("complementary", { name: look.name });
+    expect(within(panel).getByText(look.note)).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: look.photo.credit.photographer })).toHaveAttribute(
+      "href",
+      look.photo.credit.profileUrl,
+    );
+    expect(within(panel).getByRole("link", { name: "Browse the rails" })).toHaveAttribute("href", "/shop");
+    // A lookbook only: nothing in it is for sale.
+    expect(within(panel).queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: /add/i })).not.toBeInTheDocument();
   });
 
   it("opens with Enter and closes with Escape or the close button", async () => {
@@ -85,7 +69,7 @@ describe("ModelLineup", () => {
     fireEvent.keyDown(stage(), { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("complementary")).not.toBeInTheDocument());
 
-    await userEvent.click(screen.getByRole("button", { name: "Shop this look" }));
+    await userEvent.click(screen.getByRole("button", { name: "See the look" }));
     await userEvent.click(screen.getByRole("button", { name: "Close look" }));
     await waitFor(() => expect(screen.queryByRole("complementary")).not.toBeInTheDocument());
   });
@@ -99,7 +83,7 @@ describe("ModelLineup", () => {
 
   it("switches to the next look with the arrow keys while a look is open", async () => {
     renderLineup();
-    await userEvent.click(screen.getByRole("button", { name: "Shop this look" }));
+    await userEvent.click(screen.getByRole("button", { name: "See the look" }));
     fireEvent.keyDown(stage(), { key: "ArrowRight" });
     expect(await screen.findByRole("complementary", { name: LOOKS[START + 1].name })).toBeInTheDocument();
   });

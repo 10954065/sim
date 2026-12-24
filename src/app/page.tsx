@@ -5,9 +5,9 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import { LOOKS, PRODUCTS } from "@/data/catalog";
 
 const STEPS = [
-  { title: "Browse the lineup", body: "Drag, scroll sideways or use the arrows to bring a model to the front." },
-  { title: "Step into a look", body: "Click the model at the front to see every piece they wear and its price." },
-  { title: "Take what you like", body: "Add the whole look, or just the pieces you want, in your size." },
+  { title: "Flip through the lookbook", body: "Drag the lineup or use the arrows to bring a look to the front." },
+  { title: "Walk the rails", body: "Every piece hangs on its own, on a real hanger, at its real size." },
+  { title: "Pick it up", body: "Open a piece to turn it, try its colors and choose your size." },
 ] as const;
 
 export default function HomePage() {
@@ -38,8 +38,8 @@ export default function HomePage() {
       <section aria-labelledby="how-title" className="border-t border-line">
         <div className="mx-auto grid max-w-[1600px] gap-14 px-5 py-24 md:grid-cols-12 md:px-10 md:py-32">
           <h2 id="how-title" className="font-display text-[clamp(2.4rem,4.6vw,4.4rem)] leading-[1.02] md:col-span-7">
-            {LOOKS.length} people, {PRODUCTS.length} pieces, one lineup. Pick a model, step into the look and take
-            home the parts you like.
+            {LOOKS.length} looks for ideas, {PRODUCTS.length} pieces on the rails. Get the feel from the lineup, then
+            find the real thing hanging up, the way it looks in the shop.
           </h2>
           <ol className="space-y-8 self-end md:col-span-4 md:col-start-9">
             {STEPS.map((step, index) => (

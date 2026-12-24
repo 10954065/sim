@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { LOOKS } from "@/data/catalog";
+import { LOOKS, PRODUCTS } from "@/data/catalog";
 import { Footer } from "./footer";
 import { Header } from "./header";
 import { Providers } from "./providers";
@@ -35,7 +35,11 @@ describe("Header", () => {
 describe("Footer", () => {
   it("credits every photographer once", () => {
     render(<Footer />);
-    const names = new Set(LOOKS.map((look) => look.photo.credit.photographer));
+    const productCredits = PRODUCTS.flatMap((product) => [product.photos.front.credit, product.photos.back?.credit]);
+    const names = new Set([
+      ...LOOKS.map((look) => look.photo.credit.photographer),
+      ...productCredits.flatMap((credit) => (credit ? [credit.photographer] : [])),
+    ]);
     for (const name of names) {
       expect(screen.getAllByRole("link", { name })).toHaveLength(1);
     }

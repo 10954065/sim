@@ -1,16 +1,11 @@
 import { describe, expect, it } from "vitest";
-import {
-  LOOKS,
-  PRODUCTS,
-  lookFrameSrc,
-  productFrameSrc,
-  type Look,
-} from "@/data/catalog";
+import { LOOKS, PRODUCTS, type Look } from "@/data/catalog";
 import {
   adjacentProducts,
   formatPrice,
   getColorway,
   getLook,
+  getModelImage,
   getProduct,
   lookPricing,
   looksWithProduct,
@@ -28,14 +23,24 @@ describe("catalog data integrity", () => {
     expect(new Set(lookIds).size).toBe(lookIds.length);
   });
 
-  it("gives every product valid colorways and at least one size", () => {
+  it("gives every product a price, sizes and well-formed colorways", () => {
     for (const product of PRODUCTS) {
-      expect(product.colorways.length).toBeGreaterThan(0);
-      expect(product.sizes.length).toBeGreaterThan(0);
       expect(product.priceCents).toBeGreaterThan(0);
+      expect(product.sizes.length).toBeGreaterThan(0);
+      expect(product.colorways.length).toBeGreaterThan(0);
       for (const colorway of product.colorways) {
         expect(colorway.hex).toMatch(HEX);
-        if (colorway.trimHex) expect(colorway.trimHex).toMatch(HEX);
+        expect(colorway.shot.top).toBeGreaterThanOrEqual(0);
+        expect(colorway.shot.bottom).toBeLessThanOrEqual(1);
+        expect(colorway.shot.bottom).toBeGreaterThan(colorway.shot.top);
+      }
+    }
+  });
+
+  it("shoots every colorway on a model from an existing look", () => {
+    for (const product of PRODUCTS) {
+      for (const colorway of product.colorways) {
+        expect(getLook(colorway.shot.lookId), `${product.slug}/${colorway.id}`).toBeDefined();
       }
     }
   });
@@ -46,20 +51,33 @@ describe("catalog data integrity", () => {
     }
   });
 
-  it("dresses every mannequin in exactly one top and one bottom", () => {
+  it("only lists pieces that the look's own model is wearing", () => {
+    for (const look of LOOKS) {
+      for (const { colorway } of resolveLook(look)) {
+        expect(colorway.shot.lookId).toBe(look.id);
+      }
+    }
+  });
+
+  it("dresses every model in exactly one top and one bottom", () => {
     for (const look of LOOKS) {
       const categories = resolveLook(look).map(({ product }) => product.category);
       expect(categories.filter((c) => c === "tops")).toHaveLength(1);
       expect(categories.filter((c) => c === "bottoms")).toHaveLength(1);
-      expect(categories.filter((c) => c === "footwear").length).toBeLessThanOrEqual(1);
-      expect(categories.filter((c) => c === "headwear").length).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("credits the photographer of every model photo", () => {
+    for (const look of LOOKS) {
+      expect(look.photo.credit.photographer.length).toBeGreaterThan(0);
+      expect(look.photo.credit.photoUrl).toMatch(/^https:\/\/unsplash\.com\/photos\//);
     }
   });
 });
 
 describe("lookups", () => {
   it("returns the product for a known slug", () => {
-    expect(getProduct("heavyweight-hoodie")?.name).toBe("Heavyweight Hoodie");
+    expect(getProduct("fleece-hoodie")?.name).toBe("Fleece Hoodie");
   });
 
   it("returns undefined for an unknown slug", () => {
@@ -67,15 +85,30 @@ describe("lookups", () => {
   });
 
   it("finds a colorway by id and returns undefined otherwise", () => {
-    const hoodie = getProduct("heavyweight-hoodie");
-    expect(hoodie).toBeDefined();
-    expect(getColorway(hoodie!, "ember")?.name).toBe("Ember");
-    expect(getColorway(hoodie!, "plaid")).toBeUndefined();
+    const tee = getProduct("heavy-tee");
+    expect(tee).toBeDefined();
+    expect(getColorway(tee!, "olive")?.name).toBe("Olive");
+    expect(getColorway(tee!, "plaid")).toBeUndefined();
   });
 
   it("finds a look by id", () => {
-    expect(getLook("look-01")?.name).toBe(LOOKS[0].name);
+    expect(getLook(LOOKS[0].id)?.name).toBe(LOOKS[0].name);
     expect(getLook("look-99")).toBeUndefined();
+  });
+});
+
+describe("getModelImage", () => {
+  it("returns the cut-out image and its size for every look", () => {
+    for (const look of LOOKS) {
+      const image = getModelImage(look.id);
+      expect(image.src).toBe(`/models/${look.id}.webp`);
+      expect(image.width).toBeGreaterThan(0);
+      expect(image.height).toBeGreaterThan(image.width);
+    }
+  });
+
+  it("throws for a look without a cut-out", () => {
+    expect(() => getModelImage("look-99")).toThrow(/look-99/);
   });
 });
 
@@ -92,18 +125,12 @@ describe("resolveLook", () => {
   });
 
   it("throws a descriptive error for a missing product", () => {
-    const broken: Look = {
-      ...LOOKS[0],
-      pieces: [{ productSlug: "ghost-coat", colorwayId: "black" }],
-    };
+    const broken: Look = { ...LOOKS[0], pieces: [{ productSlug: "ghost-coat", colorwayId: "black" }] };
     expect(() => resolveLook(broken)).toThrow(/ghost-coat/);
   });
 
   it("throws a descriptive error for a missing colorway", () => {
-    const broken: Look = {
-      ...LOOKS[0],
-      pieces: [{ productSlug: "heavyweight-hoodie", colorwayId: "plaid" }],
-    };
+    const broken: Look = { ...LOOKS[0], pieces: [{ productSlug: "heavy-tee", colorwayId: "plaid" }] };
     expect(() => resolveLook(broken)).toThrow(/plaid/);
   });
 });
@@ -111,21 +138,14 @@ describe("resolveLook", () => {
 describe("lookPricing", () => {
   it("sums the pieces and applies the bundle discount, rounded to whole dollars", () => {
     const look: Look = {
-      id: "test-look",
-      name: "Test",
-      note: "",
+      ...LOOKS[0],
       pieces: [
-        { productSlug: "heavyweight-hoodie", colorwayId: "bone" },
-        { productSlug: "utility-cargo", colorwayId: "stone" },
-        { productSlug: "court-sneaker", colorwayId: "white" },
+        { productSlug: "heavy-tee", colorwayId: "black" },
+        { productSlug: "straight-jeans", colorwayId: "black" },
       ],
     };
-    // 88 + 96 + 120 = 304, minus 10% = 273.60, rounded to 274.
-    expect(lookPricing(look)).toEqual({
-      fullCents: 30400,
-      bundleCents: 27400,
-      savingsCents: 3000,
-    });
+    // 38 + 98 = 136, minus 10% = 122.40, rounded to 122.
+    expect(lookPricing(look)).toEqual({ fullCents: 13600, bundleCents: 12200, savingsCents: 1400 });
   });
 });
 
@@ -145,10 +165,7 @@ describe("formatPrice", () => {
 
 describe("productPosition and adjacentProducts", () => {
   it("returns a 1-based position and the total", () => {
-    expect(productPosition(PRODUCTS[1].slug)).toEqual({
-      position: 2,
-      total: PRODUCTS.length,
-    });
+    expect(productPosition(PRODUCTS[1].slug)).toEqual({ position: 2, total: PRODUCTS.length });
   });
 
   it("returns undefined for an unknown slug", () => {
@@ -166,28 +183,14 @@ describe("productPosition and adjacentProducts", () => {
 
 describe("looksWithProduct", () => {
   it("lists every look that includes the product", () => {
-    const looks = looksWithProduct("court-sneaker");
-    expect(looks.length).toBeGreaterThan(0);
+    const looks = looksWithProduct("heavy-tee");
+    expect(looks.length).toBeGreaterThan(1);
     for (const look of looks) {
-      expect(look.pieces.some((p) => p.productSlug === "court-sneaker")).toBe(true);
+      expect(look.pieces.some((p) => p.productSlug === "heavy-tee")).toBe(true);
     }
   });
 
   it("returns an empty list for an unknown product", () => {
     expect(looksWithProduct("nope")).toEqual([]);
-  });
-});
-
-describe("frame paths", () => {
-  it("zero-pads frame numbers", () => {
-    expect(lookFrameSrc("look-01", 3)).toBe("/renders/looks/look-01/03.webp");
-    expect(productFrameSrc("rib-beanie", "rust", 12)).toBe(
-      "/renders/products/rib-beanie/rust/12.webp",
-    );
-  });
-
-  it("wraps frame numbers outside the sequence", () => {
-    expect(lookFrameSrc("look-01", 24)).toBe("/renders/looks/look-01/00.webp");
-    expect(lookFrameSrc("look-01", -1)).toBe("/renders/looks/look-01/23.webp");
   });
 });

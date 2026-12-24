@@ -1,30 +1,28 @@
 /**
  * Product and look catalog: the single source of truth for the storefront.
  *
- * The placeholder render script (scripts/render-assets.mts) imports this file
- * directly with Node's type stripping, so it must stay self-contained: no path
- * aliases, no imports, and only erasable TypeScript syntax (no enums).
+ * Each look is one model photo, cut out by scripts/cutout-models.mts. Products
+ * are the garments those models wear; each colorway points at the model who
+ * wears it, plus the part of the photo that frames the garment.
+ *
+ * The cutout script imports this file with Node's type stripping, so keep it
+ * self-contained: no imports and only erasable TypeScript syntax (no enums).
  */
 
-export type Category = "tops" | "bottoms" | "headwear" | "footwear";
+export type Category = "tops" | "bottoms";
 
-/** Garment shape used by the placeholder renderer. */
-export type GarmentKind =
-  | "hoodie"
-  | "crewneck"
-  | "tee"
-  | "track-jacket"
-  | "cargo"
-  | "denim"
-  | "beanie"
-  | "sneaker";
+/** The slice of a model's cut-out (0 = top of head, 1 = soles) that frames a garment. */
+export interface ProductShot {
+  readonly lookId: string;
+  readonly top: number;
+  readonly bottom: number;
+}
 
 export interface Colorway {
   readonly id: string;
   readonly name: string;
   readonly hex: string;
-  /** Accent color for drawcords, stripes and soles. */
-  readonly trimHex?: string;
+  readonly shot: ProductShot;
 }
 
 export interface SizeOption {
@@ -36,12 +34,23 @@ export interface Product {
   readonly slug: string;
   readonly name: string;
   readonly category: Category;
-  readonly kind: GarmentKind;
   readonly priceCents: number;
   readonly description: string;
   readonly details: readonly string[];
   readonly colorways: readonly Colorway[];
   readonly sizes: readonly SizeOption[];
+}
+
+export interface PhotoCredit {
+  readonly photographer: string;
+  readonly profileUrl: string;
+  readonly photoUrl: string;
+}
+
+export interface ModelPhoto {
+  /** "unsplash:<photo id>" or a path to a local photo, relative to the project root. */
+  readonly source: string;
+  readonly credit: PhotoCredit;
 }
 
 export interface LookPiece {
@@ -53,300 +62,241 @@ export interface Look {
   readonly id: string;
   readonly name: string;
   readonly note: string;
+  readonly photo: ModelPhoto;
   readonly pieces: readonly LookPiece[];
 }
-
-/** Every spin sequence has this many frames, 15 degrees apart. */
-export const SPIN_FRAME_COUNT = 24;
 
 /** Discount for buying every piece of a look together. */
 export const BUNDLE_DISCOUNT = 0.1;
 
-/** Pixel size of the rendered frames. Real photos should match these ratios. */
-export const RENDER_SIZES = {
-  look: { width: 640, height: 1280 },
-  product: { width: 800, height: 800 },
-} as const;
+const shot = (lookId: string, frame: { top: number; bottom: number }): ProductShot => ({
+  lookId,
+  ...frame,
+});
 
-function wrapFrame(frame: number): number {
-  const whole = Math.round(frame);
-  return ((whole % SPIN_FRAME_COUNT) + SPIN_FRAME_COUNT) % SPIN_FRAME_COUNT;
-}
-
-function frameFile(frame: number): string {
-  return `${String(wrapFrame(frame)).padStart(2, "0")}.webp`;
-}
-
-export function lookFrameSrc(lookId: string, frame: number): string {
-  return `/renders/looks/${lookId}/${frameFile(frame)}`;
-}
-
-export function productFrameSrc(slug: string, colorwayId: string, frame: number): string {
-  return `/renders/products/${slug}/${colorwayId}/${frameFile(frame)}`;
-}
-
-const TOP_SIZES = (measurements: readonly [number, number][]): readonly SizeOption[] =>
+const topSizes = (measurements: readonly (readonly [number, number])[]): readonly SizeOption[] =>
   ["S", "M", "L", "XL"].map((label, i) => ({
     label,
     fit: `Chest ${measurements[i][0]} cm · Length ${measurements[i][1]} cm`,
   }));
 
+const waistSizes = (firstWaist: number, detail: (i: number) => string): readonly SizeOption[] =>
+  ["28", "30", "32", "34"].map((label, i) => ({
+    label,
+    fit: `Waist ${firstWaist + i * 5} cm · ${detail(i)}`,
+  }));
+
+const letterWaistSizes = (detail: (i: number) => string): readonly SizeOption[] =>
+  ["XS", "S", "M", "L"].map((label, i) => ({ label, fit: `Waist ${62 + i * 5} cm · ${detail(i)}` }));
+
 export const PRODUCTS: readonly Product[] = [
   {
-    slug: "heavyweight-hoodie",
-    name: "Heavyweight Hoodie",
+    slug: "heavy-tee",
+    name: "Heavyweight Tee",
     category: "tops",
-    kind: "hoodie",
-    priceCents: 8800,
-    description:
-      "Brushed-back fleece with a dropped shoulder, a double-layer hood and a ribbed hem that keeps its shape.",
-    details: [
-      "480 gsm cotton fleece",
-      "Relaxed fit, dropped shoulder",
-      "Double-layer hood with flat drawcords",
-      "Machine wash cold, dry flat",
-    ],
+    priceCents: 3800,
+    description: "A dense cotton tee with a structured shoulder and a neck rib that stays flat.",
+    details: ["240 gsm combed cotton", "Regular fit", "Pre-shrunk", "Machine wash cold"],
     colorways: [
-      { id: "bone", name: "Bone", hex: "#e4ddcf", trimHex: "#f4f0e8" },
-      { id: "black", name: "Black", hex: "#232325", trimHex: "#d8d4cc" },
-      { id: "cobalt", name: "Cobalt", hex: "#2f54c9", trimHex: "#f1efe9" },
-      { id: "ember", name: "Ember", hex: "#e2611f", trimHex: "#f6efe4" },
+      { id: "black", name: "Black", hex: "#1f1f21", shot: shot("look-01", { top: 0.13, bottom: 0.56 }) },
+      { id: "olive", name: "Olive", hex: "#5d5a3c", shot: shot("look-02", { top: 0.13, bottom: 0.54 }) },
+      { id: "navy", name: "Navy", hex: "#1d2433", shot: shot("look-06", { top: 0.13, bottom: 0.58 }) },
     ],
-    sizes: TOP_SIZES([
-      [58, 68],
-      [61, 70],
-      [64, 72],
-      [67, 74],
-    ]),
-  },
-  {
-    slug: "boxy-crewneck",
-    name: "Boxy Crewneck",
-    category: "tops",
-    kind: "crewneck",
-    priceCents: 7200,
-    description:
-      "A cropped, boxy sweatshirt in loopback cotton with a thick rib collar and cuffs.",
-    details: [
-      "420 gsm loopback cotton",
-      "Boxy, slightly cropped fit",
-      "Wide rib collar, cuffs and hem",
-      "Machine wash cold",
-    ],
-    colorways: [
-      { id: "heather", name: "Heather Grey", hex: "#b8b7b2" },
-      { id: "forest", name: "Forest", hex: "#2f4a3b" },
-      { id: "mocha", name: "Mocha", hex: "#7b5b47" },
-    ],
-    sizes: TOP_SIZES([
-      [60, 64],
-      [63, 66],
-      [66, 68],
-      [69, 70],
+    sizes: topSizes([
+      [52, 70],
+      [55, 72],
+      [58, 74],
+      [61, 76],
     ]),
   },
   {
     slug: "oversized-tee",
     name: "Oversized Tee",
     category: "tops",
-    kind: "tee",
-    priceCents: 3800,
-    description: "A heavy jersey tee with a wide body, a dropped shoulder and a tight neck rib.",
-    details: [
-      "260 gsm cotton jersey",
-      "Oversized fit",
-      "Garment dyed, pre-shrunk",
-      "Machine wash cold",
-    ],
-    colorways: [
-      { id: "white", name: "Off White", hex: "#f1efea" },
-      { id: "black", name: "Black", hex: "#232325" },
-      { id: "sand", name: "Sand", hex: "#cdb898" },
-    ],
-    sizes: TOP_SIZES([
-      [56, 70],
-      [59, 72],
-      [62, 74],
-      [65, 76],
+    priceCents: 4200,
+    description: "Garment-dyed jersey cut wide and long, with a dropped shoulder.",
+    details: ["260 gsm cotton jersey", "Oversized fit", "Garment dyed", "Machine wash cold"],
+    colorways: [{ id: "smoke", name: "Smoke", hex: "#6d675f", shot: shot("look-03", { top: 0.12, bottom: 0.56 }) }],
+    sizes: topSizes([
+      [58, 72],
+      [61, 74],
+      [64, 76],
+      [67, 78],
     ]),
   },
   {
-    slug: "track-jacket",
-    name: "Panel Track Jacket",
+    slug: "fleece-hoodie",
+    name: "Fleece Hoodie",
     category: "tops",
-    kind: "track-jacket",
-    priceCents: 11000,
-    description:
-      "A soft-shell track jacket with a stand collar, a full zip and contrast piping down each sleeve.",
-    details: [
-      "Brushed polyester shell",
-      "Two-way metal zip",
-      "Contrast sleeve piping",
-      "Elastic cuffs and hem",
-    ],
-    colorways: [
-      { id: "navy", name: "Navy", hex: "#1e2a47", trimHex: "#efe9dc" },
-      { id: "burgundy", name: "Burgundy", hex: "#6a1f2b", trimHex: "#efe9dc" },
-    ],
-    sizes: TOP_SIZES([
-      [55, 66],
-      [58, 68],
-      [61, 70],
-      [64, 72],
+    priceCents: 8800,
+    description: "Brushed-back fleece with a roomy hood, a kangaroo pocket and ribbed cuffs.",
+    details: ["400 gsm cotton fleece", "Relaxed fit", "Double-layer hood", "Machine wash cold, dry flat"],
+    colorways: [{ id: "cloud", name: "Cloud", hex: "#dfe3e8", shot: shot("look-04", { top: 0.13, bottom: 0.57 }) }],
+    sizes: topSizes([
+      [56, 66],
+      [59, 68],
+      [62, 70],
+      [65, 72],
     ]),
   },
   {
-    slug: "utility-cargo",
-    name: "Utility Cargo Pant",
-    category: "bottoms",
-    kind: "cargo",
-    priceCents: 9600,
-    description:
-      "Relaxed cargos in washed cotton twill with bellowed side pockets and a stacked hem.",
-    details: [
-      "Washed cotton twill",
-      "Relaxed straight leg",
-      "Bellowed cargo pockets with flaps",
-      "Machine wash cold",
-    ],
-    colorways: [
-      { id: "stone", name: "Stone", hex: "#b9ae98" },
-      { id: "olive", name: "Olive", hex: "#5a5d3b" },
-      { id: "black", name: "Black", hex: "#252527" },
-    ],
-    sizes: ["S", "M", "L", "XL"].map((label, i) => ({
-      label,
-      fit: `Waist ${74 + i * 5} cm · Inseam ${78 + Math.min(i * 2, 4)} cm`,
-    })),
+    slug: "half-zip-knit",
+    name: "Half-Zip Knit",
+    category: "tops",
+    priceCents: 8600,
+    description: "A fine-gauge knit with a stand collar and a short metal zip.",
+    details: ["Merino and cotton blend", "Slim fit", "Metal half zip", "Hand wash"],
+    colorways: [{ id: "marigold", name: "Marigold", hex: "#e9b82a", shot: shot("look-05", { top: 0.13, bottom: 0.46 }) }],
+    sizes: topSizes([
+      [46, 56],
+      [49, 58],
+      [52, 60],
+      [55, 62],
+    ]),
   },
   {
-    slug: "wide-denim",
-    name: "Wide Leg Denim",
+    slug: "cropped-zip",
+    name: "Cropped Fleece Zip",
+    category: "tops",
+    priceCents: 7800,
+    description: "A cropped zip-up in soft fleece with a deep collar and dropped sleeves.",
+    details: ["320 gsm cotton fleece", "Cropped, boxy fit", "Two-way zip", "Machine wash cold"],
+    colorways: [{ id: "candy", name: "Candy", hex: "#e3639c", shot: shot("look-07", { top: 0.12, bottom: 0.47 }) }],
+    sizes: topSizes([
+      [54, 44],
+      [57, 46],
+      [60, 48],
+      [63, 50],
+    ]),
+  },
+  {
+    slug: "straight-jeans",
+    name: "Straight Jeans",
     category: "bottoms",
-    kind: "denim",
+    priceCents: 9800,
+    description: "Mid-rise jeans in rigid denim with a straight leg and a clean hem.",
+    details: ["13 oz cotton denim", "Straight leg, mid rise", "Five pockets", "Wash inside out"],
+    colorways: [
+      { id: "black", name: "Black", hex: "#232326", shot: shot("look-01", { top: 0.49, bottom: 1 }) },
+      { id: "indigo", name: "Indigo", hex: "#2e4d73", shot: shot("look-06", { top: 0.49, bottom: 1 }) },
+    ],
+    sizes: waistSizes(72, (i) => `Inseam ${80 + i} cm`),
+  },
+  {
+    slug: "utility-chino",
+    name: "Utility Chino",
+    category: "bottoms",
+    priceCents: 9200,
+    description: "Washed cotton chinos with a relaxed thigh and a tapered, cuffed ankle.",
+    details: ["Washed cotton twill", "Relaxed taper", "Elastic back waist", "Machine wash cold"],
+    colorways: [{ id: "rust", name: "Rust", hex: "#9a5a34", shot: shot("look-02", { top: 0.46, bottom: 1 }) }],
+    sizes: waistSizes(74, (i) => `Inseam ${76 + i} cm`),
+  },
+  {
+    slug: "flare-jeans",
+    name: "Flare Jeans",
+    category: "bottoms",
     priceCents: 10400,
-    description: "Rigid 14 oz denim cut wide through the leg, with a long break over the shoe.",
-    details: ["14 oz rigid cotton denim", "Wide leg, high rise", "Five pockets", "Wash inside out"],
-    colorways: [
-      { id: "mid-wash", name: "Mid Wash", hex: "#5b7ca4" },
-      { id: "black-wash", name: "Washed Black", hex: "#34363b" },
-    ],
-    sizes: ["28", "30", "32", "34"].map((label, i) => ({
-      label,
-      fit: `Waist ${72 + i * 5} cm · Leg opening ${27 + i} cm`,
-    })),
+    description: "High-rise jeans, fitted through the knee and flared to a long hem.",
+    details: ["Stretch cotton denim", "High rise, flared leg", "Five pockets", "Wash inside out"],
+    colorways: [{ id: "light-wash", name: "Light Wash", hex: "#8ea3bd", shot: shot("look-03", { top: 0.37, bottom: 1 }) }],
+    sizes: letterWaistSizes((i) => `Leg opening ${26 + i} cm`),
   },
   {
-    slug: "rib-beanie",
-    name: "Rib Beanie",
-    category: "headwear",
-    kind: "beanie",
-    priceCents: 2800,
-    description: "A deep-cuff rib beanie in soft merino blend.",
-    details: ["Merino and acrylic blend", "Deep fold-over cuff", "Hand wash"],
-    colorways: [
-      { id: "rust", name: "Rust", hex: "#b0522b" },
-      { id: "charcoal", name: "Charcoal", hex: "#3b3b3e" },
-      { id: "cream", name: "Cream", hex: "#ebe3d3" },
-    ],
-    sizes: [{ label: "One size", fit: "Stretch rib · fits 54–60 cm" }],
+    slug: "bike-short",
+    name: "Rib Bike Short",
+    category: "bottoms",
+    priceCents: 3400,
+    description: "Mid-thigh shorts in a firm rib that holds its shape.",
+    details: ["Cotton and elastane rib", "High waist", "Mid-thigh length", "Machine wash cold"],
+    colorways: [{ id: "black", name: "Black", hex: "#222224", shot: shot("look-04", { top: 0.47, bottom: 0.67 }) }],
+    sizes: letterWaistSizes((i) => `Inseam ${17 + i} cm`),
   },
   {
-    slug: "court-sneaker",
-    name: "Court Sneaker",
-    category: "footwear",
-    kind: "sneaker",
-    priceCents: 12000,
-    description: "A low-profile leather court shoe on a stitched rubber cupsole.",
-    details: ["Full-grain leather upper", "Stitched rubber cupsole", "Cushioned insole"],
-    colorways: [
-      { id: "white", name: "White", hex: "#f4f3ef", trimHex: "#e9e3d6" },
-      { id: "black", name: "Black", hex: "#2a2a2c", trimHex: "#efebe3" },
-    ],
-    sizes: [40, 41, 42, 43, 44, 45].map((eu, i) => ({
-      label: `EU ${eu}`,
-      fit: `Insole ${(25.5 + i * 0.6).toFixed(1)} cm`,
-    })),
+    slug: "wide-trouser",
+    name: "Wide Faux-Leather Trouser",
+    category: "bottoms",
+    priceCents: 12800,
+    description: "Soft faux leather cut high and wide, with a pressed crease down each leg.",
+    details: ["Polyurethane-coated viscose", "High rise, wide leg", "Front pleats", "Wipe clean"],
+    colorways: [{ id: "olive", name: "Olive", hex: "#4a4536", shot: shot("look-05", { top: 0.38, bottom: 1 }) }],
+    sizes: letterWaistSizes((i) => `Inseam ${80 + i} cm`),
+  },
+  {
+    slug: "fleece-wide-pant",
+    name: "Wide Fleece Pant",
+    category: "bottoms",
+    priceCents: 7200,
+    description: "Fleece trousers with a high elastic waist and a wide, pooling leg.",
+    details: ["320 gsm cotton fleece", "High rise, wide leg", "Elastic waist", "Machine wash cold"],
+    colorways: [{ id: "candy", name: "Candy", hex: "#e86ca3", shot: shot("look-07", { top: 0.39, bottom: 1 }) }],
+    sizes: letterWaistSizes((i) => `Inseam ${78 + i} cm`),
   },
 ];
 
-const piece = (productSlug: string, colorwayId: string): LookPiece => ({
-  productSlug,
-  colorwayId,
+const unsplash = (
+  id: string,
+  photographer: string,
+  username: string,
+): ModelPhoto => ({
+  source: `unsplash:${id}`,
+  credit: {
+    photographer,
+    profileUrl: `https://unsplash.com/@${username}`,
+    photoUrl: `https://unsplash.com/photos/${id}`,
+  },
 });
+
+const piece = (productSlug: string, colorwayId: string): LookPiece => ({ productSlug, colorwayId });
 
 export const LOOKS: readonly Look[] = [
   {
     id: "look-01",
-    name: "Off-Hours",
-    note: "Bone fleece over stone cargos. The everyday uniform.",
-    pieces: [
-      piece("heavyweight-hoodie", "bone"),
-      piece("utility-cargo", "stone"),
-      piece("court-sneaker", "white"),
-    ],
+    name: "All Black",
+    note: "Black tee, black denim. Nothing to decide.",
+    photo: unsplash("1_19E6-l9ng", "Minimalism", "minimalism_brand"),
+    pieces: [piece("heavy-tee", "black"), piece("straight-jeans", "black")],
   },
   {
     id: "look-02",
-    name: "Night Shift",
-    note: "Tonal black, head to toe.",
-    pieces: [
-      piece("heavyweight-hoodie", "black"),
-      piece("utility-cargo", "black"),
-      piece("rib-beanie", "charcoal"),
-      piece("court-sneaker", "black"),
-    ],
+    name: "Workwear",
+    note: "Olive tee over rust chinos, sleeves pushed up.",
+    photo: unsplash("Ni-Oq5yojco", "janilson furtado", "janilson_oficial"),
+    pieces: [piece("heavy-tee", "olive"), piece("utility-chino", "rust")],
   },
   {
     id: "look-03",
-    name: "Weekend Wide",
-    note: "Heather crewneck and wide denim. Nothing to think about.",
-    pieces: [
-      piece("boxy-crewneck", "heather"),
-      piece("wide-denim", "mid-wash"),
-      piece("court-sneaker", "white"),
-    ],
+    name: "Soft Grey",
+    note: "A big smoke tee tucked loose into flared denim.",
+    photo: unsplash("EJsdvP6CzrE", "Anton K Wibowo", "antonkwibowo"),
+    pieces: [piece("oversized-tee", "smoke"), piece("flare-jeans", "light-wash")],
   },
   {
     id: "look-04",
-    name: "Ember",
-    note: "One loud piece, everything else quiet.",
-    pieces: [
-      piece("heavyweight-hoodie", "ember"),
-      piece("wide-denim", "mid-wash"),
-      piece("rib-beanie", "cream"),
-      piece("court-sneaker", "white"),
-    ],
+    name: "Cloud",
+    note: "A pale fleece hoodie over rib bike shorts.",
+    photo: unsplash("Cglj4LP4GTQ", "Mediamodifier", "mediamodifier"),
+    pieces: [piece("fleece-hoodie", "cloud"), piece("bike-short", "black")],
   },
   {
     id: "look-05",
-    name: "Track Day",
-    note: "A panel track jacket over relaxed cargos.",
-    pieces: [
-      piece("track-jacket", "navy"),
-      piece("utility-cargo", "stone"),
-      piece("court-sneaker", "white"),
-    ],
+    name: "Marigold",
+    note: "A bright knit against wide, dark faux leather.",
+    photo: unsplash("3aLZs5QnZSs", "Alexis Maxell", "maxellalexis"),
+    pieces: [piece("half-zip-knit", "marigold"), piece("wide-trouser", "olive")],
   },
   {
     id: "look-06",
-    name: "Field Notes",
-    note: "Forest, olive and rust for colder days.",
-    pieces: [
-      piece("boxy-crewneck", "forest"),
-      piece("utility-cargo", "olive"),
-      piece("rib-beanie", "rust"),
-      piece("court-sneaker", "black"),
-    ],
+    name: "Off Duty",
+    note: "Navy tee and indigo jeans, the everyday pair.",
+    photo: unsplash("1jpsbelJ4w4", "Or Hakim", "orhakim"),
+    pieces: [piece("heavy-tee", "navy"), piece("straight-jeans", "indigo")],
   },
   {
     id: "look-07",
-    name: "Static",
-    note: "A sand tee over washed black denim.",
-    pieces: [
-      piece("oversized-tee", "sand"),
-      piece("wide-denim", "black-wash"),
-      piece("court-sneaker", "white"),
-    ],
+    name: "Candy",
+    note: "A matching fleece set in loud pink.",
+    photo: unsplash("2XC-i05hZF0", "Sẹ́gun Toríọlá", "seguntoriola"),
+    pieces: [piece("cropped-zip", "candy"), piece("fleece-wide-pant", "candy")],
   },
 ];

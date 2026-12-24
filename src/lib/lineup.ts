@@ -1,7 +1,7 @@
 /**
- * Layout of the mannequin lineup. Each figure's look depends on its offset from
- * the active position: further figures sit higher, smaller, hazier and turned
- * toward the centre, which reads as depth.
+ * Layout of the model lineup. Each figure depends on its offset from the active
+ * position: further figures sit higher, smaller, hazier and turned toward the
+ * centre (a CSS rotateY on the cut-out photo), which reads as depth.
  */
 
 export interface FigureLayout {
@@ -14,7 +14,7 @@ export interface FigureLayout {
   /** Blur radius in px. */
   readonly blur: number;
   readonly zIndex: number;
-  /** Rotation toward the centre; negative turns the figure to its left. */
+  /** rotateY toward the centre, in degrees; negative turns the figure to its left. */
   readonly facingDegrees: number;
 }
 
@@ -27,8 +27,8 @@ export const LINEUP = {
   fadeStart: 0.5,
   fadeStep: 0.25,
   blurStep: 2.2,
-  facingStep: 22,
-  maxFacingDegrees: 60,
+  facingStep: 14,
+  maxFacingDegrees: 32,
   momentumSeconds: 0.2,
 } as const;
 

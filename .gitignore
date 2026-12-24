@@ -44,3 +44,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+
+# downloaded source photos (cut-outs live in public/models)
+/.cache/

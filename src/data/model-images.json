@@ -1,0 +1,37 @@
+{
+  "look-01": {
+    "src": "/models/look-01.webp",
+    "width": 465,
+    "height": 1600
+  },
+  "look-02": {
+    "src": "/models/look-02.webp",
+    "width": 442,
+    "height": 1600
+  },
+  "look-03": {
+    "src": "/models/look-03.webp",
+    "width": 630,
+    "height": 1600
+  },
+  "look-04": {
+    "src": "/models/look-04.webp",
+    "width": 617,
+    "height": 1600
+  },
+  "look-05": {
+    "src": "/models/look-05.webp",
+    "width": 438,
+    "height": 1600
+  },
+  "look-06": {
+    "src": "/models/look-06.webp",
+    "width": 510,
+    "height": 1600
+  },
+  "look-07": {
+    "src": "/models/look-07.webp",
+    "width": 734,
+    "height": 1600
+  }
+}

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { useBag } from "@/components/bag/bag-provider";
 import { ArrowLeftIcon, ArrowRightIcon, BagIcon } from "@/components/ui/icons";
 import { SizePicker } from "@/components/ui/size-picker";
-import type { Colorway, Product } from "@/data/catalog";
+import type { Colorway, GarmentView, Product } from "@/data/catalog";
 import { cx } from "@/lib/cx";
-import { formatPrice } from "@/lib/catalog";
+import { formatPrice, hasBackView, productPhotoCredits } from "@/lib/catalog";
 import { GarmentShot } from "./garment-shot";
 import { HangingGarment, productHangLayout } from "./hanging-garment";
 import { TiltStage } from "./tilt-stage";
@@ -23,6 +24,15 @@ type Props = {
 };
 
 const pad = (n: number): string => String(n).padStart(2, "0");
+
+/** A quick turn around the hanger's hook: out to the side, then in from the other side. */
+const TURN_VARIANTS = {
+  enter: (direction: 1 | -1) => ({ rotateY: direction * -90, opacity: 0 }),
+  center: { rotateY: 0, opacity: 1 },
+  exit: (direction: 1 | -1) => ({ rotateY: direction * 90, opacity: 0 }),
+};
+
+const VIEWS: readonly GarmentView[] = ["front", "back"];
 /** Width / height of the stage box the hanging garment must fit in. */
 const STAGE_ASPECT = 4 / 5;
 
@@ -30,9 +40,21 @@ export function ProductView({ product, position, previous, next, looks }: Props)
   const { add } = useBag();
   const [colorwayId, setColorwayId] = useState(product.colorways[0].id);
   const [size, setSize] = useState<string | null>(null);
+  const [view, setView] = useState<GarmentView>("front");
+  const [turnDirection, setTurnDirection] = useState<1 | -1>(1);
+  const canTurn = hasBackView(product.slug);
+  const credits = productPhotoCredits(product);
   const colorway = product.colorways.find((c) => c.id === colorwayId) ?? product.colorways[0];
+
+  function turn(direction: 1 | -1, to?: GarmentView) {
+    if (!canTurn) return;
+    const next = to ?? (view === "front" ? "back" : "front");
+    if (next === view) return;
+    setTurnDirection(direction);
+    setView(next);
+  }
   // Fit the hanging garment inside the stage: full width if it is wide, otherwise full height.
-  const stageWidthShare = Math.min(1, productHangLayout(product).aspect / STAGE_ASPECT) * 0.94;
+  const stageWidthShare = Math.min(1, productHangLayout(product, view).aspect / STAGE_ASPECT) * 0.94;
 
   function handleAdd() {
     if (!size) return;
@@ -53,23 +75,46 @@ export function ProductView({ product, position, previous, next, looks }: Props)
         </div>
 
         <div className="relative mt-4 overflow-hidden rounded-[32px] bg-[radial-gradient(ellipse_at_50%_38%,#fbf8f3_0%,var(--color-paper-deep)_78%)] px-6 pt-8 pb-12 md:px-12">
-          <TiltStage className="mx-auto flex aspect-[4/5] w-full max-w-[min(560px,calc((100svh-17rem)*0.8))] items-start justify-center pt-2">
-            <HangingGarment
-              product={product}
-              hex={colorway.hex}
-              alt={`${product.name} in ${colorway.name}`}
-              sizes="(max-width: 768px) 80vw, 440px"
-              isEager
-              className="mx-auto"
-              style={{ width: `${stageWidthShare * 100}%` }}
-            />
+          <TiltStage
+            className="mx-auto flex aspect-[4/5] w-full max-w-[min(560px,calc((100svh-17rem)*0.8))] items-start justify-center pt-2"
+            onSwipe={canTurn ? (direction) => turn(direction) : undefined}
+          >
+            <AnimatePresence mode="wait" initial={false} custom={turnDirection}>
+              <motion.div
+                key={view}
+                custom={turnDirection}
+                variants={TURN_VARIANTS}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ duration: 0.32, ease: [0.4, 0, 0.2, 1] }}
+                className="flex w-full justify-center"
+                style={{ transformPerspective: 1200 }}
+              >
+                <HangingGarment
+                  product={product}
+                  hex={colorway.hex}
+                  view={view}
+                  hasHanger={view === "front"}
+                  alt={`${product.name} in ${colorway.name}, ${view}`}
+                  sizes="(max-width: 768px) 90vw, 520px"
+                  isEager
+                  className="mx-auto"
+                  style={{ width: `${stageWidthShare * 100}%` }}
+                />
+              </motion.div>
+            </AnimatePresence>
           </TiltStage>
           {product.colorways.length > 1 && (
             <ColorDots colorways={product.colorways} value={colorway.id} onChange={setColorwayId} />
           )}
-          <p className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 text-xs whitespace-nowrap text-ink-faint">
-            Drag to swing it on the hanger
-          </p>
+          {canTurn ? (
+            <ViewSwitch view={view} onChange={(next) => turn(next === "back" ? 1 : -1, next)} />
+          ) : (
+            <p className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 text-xs whitespace-nowrap text-ink-faint">
+              Drag to swing it on the hanger
+            </p>
+          )}
         </div>
       </div>
 
@@ -115,8 +160,49 @@ export function ProductView({ product, position, previous, next, looks }: Props)
         </ul>
 
         {looks.length > 0 && <WornIn looks={looks} productName={product.name} />}
+
+        {credits.length > 0 && (
+          <p className="mt-10 text-[11px] text-ink-faint">
+            Product photos by{" "}
+            {credits.map((credit, index) => (
+              <span key={credit.photographer}>
+                {index > 0 && ", "}
+                <a href={credit.profileUrl ?? credit.photoUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                  {credit.photographer}
+                </a>{" "}
+                on {credit.site}
+              </span>
+            ))}
+          </p>
+        )}
       </div>
     </article>
+  );
+}
+
+/** "Front · Back" switch under the garment, like turning it around on the rail. */
+function ViewSwitch({ view, onChange }: { view: GarmentView; onChange: (view: GarmentView) => void }) {
+  return (
+    <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-3 text-xs whitespace-nowrap text-ink-soft">
+      <div role="radiogroup" aria-label="View" className="flex rounded-full border border-line bg-paper/80 p-0.5 backdrop-blur">
+        {VIEWS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={view === option}
+            onClick={() => onChange(option)}
+            className={cx(
+              "rounded-full px-3 py-1 capitalize transition-colors duration-200",
+              view === option ? "bg-ink text-paper" : "hover:text-ink",
+            )}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+      <span className="hidden text-ink-faint sm:inline">swipe to turn</span>
+    </div>
   );
 }
 

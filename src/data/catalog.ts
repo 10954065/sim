@@ -1,9 +1,10 @@
 /**
  * Product and look catalog: the single source of truth for the storefront.
  *
- * Each look is one model photo, cut out by scripts/cutout-models.mts. Products
- * are the garments those models wear; each colorway points at the model who
- * wears it, plus the part of the photo that frames the garment.
+ * Each look is one model photo, cut out by scripts/cutout-models.mts. Each
+ * product has a front photo (and a back photo where one exists) that
+ * scripts/extract-garments.mts lifts the garment from; the site recolors it
+ * for every colorway.
  *
  * The cutout script imports this file with Node's type stripping, so keep it
  * self-contained: no imports and only erasable TypeScript syntax (no enums).
@@ -22,7 +23,6 @@ export interface Colorway {
   readonly id: string;
   readonly name: string;
   readonly hex: string;
-  readonly shot: ProductShot;
 }
 
 export interface SizeOption {
@@ -39,13 +39,23 @@ export interface Product {
   readonly details: readonly string[];
   readonly colorways: readonly Colorway[];
   readonly sizes: readonly SizeOption[];
+  readonly photos: { readonly front: GarmentPhoto; readonly back?: GarmentPhoto };
 }
 
 export interface PhotoCredit {
   readonly photographer: string;
-  readonly profileUrl: string;
+  readonly site: "Unsplash" | "Pexels";
   readonly photoUrl: string;
+  readonly profileUrl?: string;
 }
+
+/** A photo a garment is lifted from. "look:<id>" reuses that look's model photo. */
+export interface GarmentPhoto {
+  readonly source: string;
+  readonly credit?: PhotoCredit;
+}
+
+export type GarmentView = "front" | "back";
 
 export interface ModelPhoto {
   /** "unsplash:<photo id>" or a path to a local photo, relative to the project root. */
@@ -66,10 +76,15 @@ export interface Look {
   readonly pieces: readonly LookPiece[];
 }
 
-const shot = (lookId: string, frame: { top: number; bottom: number }): ProductShot => ({
-  lookId,
-  ...frame,
+const pexels = (id: number, photographer: string): GarmentPhoto => ({
+  source: `pexels:${id}`,
+  credit: { photographer, site: "Pexels", photoUrl: `https://www.pexels.com/photo/${id}/` },
 });
+
+const fromLook = (lookId: string): GarmentPhoto => ({ source: `look:${lookId}` });
+
+const MONSTERA = "Monstera Production";
+const MART = "MART PRODUCTION";
 
 const topSizes = (measurements: readonly (readonly [number, number])[]): readonly SizeOption[] =>
   ["S", "M", "L", "XL"].map((label, i) => ({
@@ -95,10 +110,11 @@ export const PRODUCTS: readonly Product[] = [
     description: "A dense cotton tee with a structured shoulder and a neck rib that stays flat.",
     details: ["240 gsm combed cotton", "Regular fit", "Pre-shrunk", "Machine wash cold"],
     colorways: [
-      { id: "black", name: "Black", hex: "#1f1f21", shot: shot("look-01", { top: 0.13, bottom: 0.56 }) },
-      { id: "olive", name: "Olive", hex: "#5d5a3c", shot: shot("look-02", { top: 0.15, bottom: 0.55 }) },
-      { id: "navy", name: "Navy", hex: "#1d2433", shot: shot("look-06", { top: 0.13, bottom: 0.58 }) },
+      { id: "black", name: "Black", hex: "#1f1f21" },
+      { id: "olive", name: "Olive", hex: "#5d5a3c" },
+      { id: "navy", name: "Navy", hex: "#1d2433" },
     ],
+    photos: { front: pexels(6311251, MONSTERA), back: pexels(6311252, MONSTERA) },
     sizes: topSizes([
       [52, 70],
       [55, 72],
@@ -113,7 +129,8 @@ export const PRODUCTS: readonly Product[] = [
     priceCents: 4200,
     description: "Garment-dyed jersey cut wide and long, with a dropped shoulder.",
     details: ["260 gsm cotton jersey", "Oversized fit", "Garment dyed", "Machine wash cold"],
-    colorways: [{ id: "smoke", name: "Smoke", hex: "#6d675f", shot: shot("look-03", { top: 0.12, bottom: 0.56 }) }],
+    colorways: [{ id: "smoke", name: "Smoke", hex: "#6d675f" }],
+    photos: { front: pexels(6311577, MONSTERA), back: pexels(6311575, MONSTERA) },
     sizes: topSizes([
       [58, 72],
       [61, 74],
@@ -128,7 +145,8 @@ export const PRODUCTS: readonly Product[] = [
     priceCents: 8800,
     description: "Brushed-back fleece with a roomy hood, a kangaroo pocket and ribbed cuffs.",
     details: ["400 gsm cotton fleece", "Relaxed fit", "Double-layer hood", "Machine wash cold, dry flat"],
-    colorways: [{ id: "cloud", name: "Cloud", hex: "#dfe3e8", shot: shot("look-04", { top: 0.13, bottom: 0.57 }) }],
+    colorways: [{ id: "cloud", name: "Cloud", hex: "#dfe3e8" }],
+    photos: { front: pexels(8217400, MART), back: pexels(8217415, MART) },
     sizes: topSizes([
       [56, 66],
       [59, 68],
@@ -137,13 +155,14 @@ export const PRODUCTS: readonly Product[] = [
     ]),
   },
   {
-    slug: "half-zip-knit",
-    name: "Half-Zip Knit",
+    slug: "fine-knit",
+    name: "Fine Knit Sweater",
     category: "tops",
     priceCents: 8600,
-    description: "A fine-gauge knit with a stand collar and a short metal zip.",
-    details: ["Merino and cotton blend", "Slim fit", "Metal half zip", "Hand wash"],
-    colorways: [{ id: "marigold", name: "Marigold", hex: "#e9b82a", shot: shot("look-05", { top: 0.13, bottom: 0.46 }) }],
+    description: "A fine-gauge knit with a soft crew neck and long, slightly gathered sleeves.",
+    details: ["Merino and cotton blend", "Regular fit", "Ribbed cuffs and hem", "Hand wash"],
+    colorways: [{ id: "marigold", name: "Marigold", hex: "#e9b82a" }],
+    photos: { front: pexels(6311584, MONSTERA), back: pexels(6311582, MONSTERA) },
     sizes: topSizes([
       [46, 56],
       [49, 58],
@@ -158,7 +177,8 @@ export const PRODUCTS: readonly Product[] = [
     priceCents: 7800,
     description: "A cropped zip-up in soft fleece with a deep collar and dropped sleeves.",
     details: ["320 gsm cotton fleece", "Cropped, boxy fit", "Two-way zip", "Machine wash cold"],
-    colorways: [{ id: "candy", name: "Candy", hex: "#e3639c", shot: shot("look-07", { top: 0.1, bottom: 0.6 }) }],
+    colorways: [{ id: "candy", name: "Candy", hex: "#e3639c" }],
+    photos: { front: fromLook("look-07") },
     sizes: topSizes([
       [54, 44],
       [57, 46],
@@ -174,9 +194,10 @@ export const PRODUCTS: readonly Product[] = [
     description: "Mid-rise jeans in rigid denim with a straight leg and a clean hem.",
     details: ["13 oz cotton denim", "Straight leg, mid rise", "Five pockets", "Wash inside out"],
     colorways: [
-      { id: "black", name: "Black", hex: "#232326", shot: shot("look-01", { top: 0.49, bottom: 1 }) },
-      { id: "indigo", name: "Indigo", hex: "#2e4d73", shot: shot("look-06", { top: 0.49, bottom: 0.93 }) },
+      { id: "black", name: "Black", hex: "#232326" },
+      { id: "indigo", name: "Indigo", hex: "#2e4d73" },
     ],
+    photos: { front: fromLook("look-06") },
     sizes: waistSizes(72, (i) => `Inseam ${80 + i} cm`),
   },
   {
@@ -186,7 +207,8 @@ export const PRODUCTS: readonly Product[] = [
     priceCents: 9200,
     description: "Washed cotton chinos with a relaxed thigh and a tapered, cuffed ankle.",
     details: ["Washed cotton twill", "Relaxed taper", "Elastic back waist", "Machine wash cold"],
-    colorways: [{ id: "rust", name: "Rust", hex: "#9a5a34", shot: shot("look-02", { top: 0.46, bottom: 0.9 }) }],
+    colorways: [{ id: "rust", name: "Rust", hex: "#9a5a34" }],
+    photos: { front: fromLook("look-02") },
     sizes: waistSizes(74, (i) => `Inseam ${76 + i} cm`),
   },
   {
@@ -196,7 +218,8 @@ export const PRODUCTS: readonly Product[] = [
     priceCents: 10400,
     description: "High-rise jeans, fitted through the knee and flared to a long hem.",
     details: ["Stretch cotton denim", "High rise, flared leg", "Five pockets", "Wash inside out"],
-    colorways: [{ id: "light-wash", name: "Light Wash", hex: "#8ea3bd", shot: shot("look-03", { top: 0.37, bottom: 0.92 }) }],
+    colorways: [{ id: "light-wash", name: "Light Wash", hex: "#8ea3bd" }],
+    photos: { front: fromLook("look-03") },
     sizes: letterWaistSizes((i) => `Leg opening ${26 + i} cm`),
   },
   {
@@ -206,7 +229,8 @@ export const PRODUCTS: readonly Product[] = [
     priceCents: 3400,
     description: "Mid-thigh shorts in a firm rib that holds its shape.",
     details: ["Cotton and elastane rib", "High waist", "Mid-thigh length", "Machine wash cold"],
-    colorways: [{ id: "black", name: "Black", hex: "#222224", shot: shot("look-04", { top: 0.44, bottom: 0.8 }) }],
+    colorways: [{ id: "black", name: "Black", hex: "#222224" }],
+    photos: { front: fromLook("look-04") },
     sizes: letterWaistSizes((i) => `Inseam ${17 + i} cm`),
   },
   {
@@ -216,7 +240,8 @@ export const PRODUCTS: readonly Product[] = [
     priceCents: 12800,
     description: "Soft faux leather cut high and wide, with a pressed crease down each leg.",
     details: ["Polyurethane-coated viscose", "High rise, wide leg", "Front pleats", "Wipe clean"],
-    colorways: [{ id: "olive", name: "Olive", hex: "#4a4536", shot: shot("look-05", { top: 0.38, bottom: 1 }) }],
+    colorways: [{ id: "olive", name: "Olive", hex: "#4a4536" }],
+    photos: { front: fromLook("look-05") },
     sizes: letterWaistSizes((i) => `Inseam ${80 + i} cm`),
   },
   {
@@ -226,7 +251,8 @@ export const PRODUCTS: readonly Product[] = [
     priceCents: 7200,
     description: "Fleece trousers with a high elastic waist and a wide, pooling leg.",
     details: ["320 gsm cotton fleece", "High rise, wide leg", "Elastic waist", "Machine wash cold"],
-    colorways: [{ id: "candy", name: "Candy", hex: "#e86ca3", shot: shot("look-07", { top: 0.39, bottom: 1 }) }],
+    colorways: [{ id: "candy", name: "Candy", hex: "#e86ca3" }],
+    photos: { front: fromLook("look-07") },
     sizes: letterWaistSizes((i) => `Inseam ${78 + i} cm`),
   },
 ];
@@ -239,6 +265,7 @@ const unsplash = (
   source: `unsplash:${id}`,
   credit: {
     photographer,
+    site: "Unsplash",
     profileUrl: `https://unsplash.com/@${username}`,
     photoUrl: `https://unsplash.com/photos/${id}`,
   },
@@ -278,9 +305,9 @@ export const LOOKS: readonly Look[] = [
   {
     id: "look-05",
     name: "Marigold",
-    note: "A bright knit against wide, dark faux leather.",
+    note: "A bright fine knit against wide, dark faux leather.",
     photo: unsplash("3aLZs5QnZSs", "Alexis Maxell", "maxellalexis"),
-    pieces: [piece("half-zip-knit", "marigold"), piece("wide-trouser", "olive")],
+    pieces: [piece("fine-knit", "marigold"), piece("wide-trouser", "olive")],
   },
   {
     id: "look-06",

@@ -6,6 +6,8 @@ import {
   getColorway,
   getGarmentImage,
   getLook,
+  hasBackView,
+  productPhotoCredits,
   getModelImage,
   getProduct,
   lookTotalCents,
@@ -31,17 +33,20 @@ describe("catalog data integrity", () => {
       expect(product.colorways.length).toBeGreaterThan(0);
       for (const colorway of product.colorways) {
         expect(colorway.hex).toMatch(HEX);
-        expect(colorway.shot.top).toBeGreaterThanOrEqual(0);
-        expect(colorway.shot.bottom).toBeLessThanOrEqual(1);
-        expect(colorway.shot.bottom).toBeGreaterThan(colorway.shot.top);
       }
     }
   });
 
-  it("shoots every colorway on a model from an existing look", () => {
+  it("takes every garment photo from a known source", () => {
     for (const product of PRODUCTS) {
-      for (const colorway of product.colorways) {
-        expect(getLook(colorway.shot.lookId), `${product.slug}/${colorway.id}`).toBeDefined();
+      for (const photo of [product.photos.front, product.photos.back]) {
+        if (!photo) continue;
+        if (photo.source.startsWith("look:")) {
+          expect(getLook(photo.source.slice(5)), product.slug).toBeDefined();
+        } else {
+          expect(photo.source).toMatch(/^(pexels|unsplash):/);
+          expect(photo.credit?.photographer.length).toBeGreaterThan(0);
+        }
       }
     }
   });
@@ -49,14 +54,6 @@ describe("catalog data integrity", () => {
   it("references only existing products and colorways in every look", () => {
     for (const look of LOOKS) {
       expect(() => resolveLook(look)).not.toThrow();
-    }
-  });
-
-  it("only lists pieces that the look's own model is wearing", () => {
-    for (const look of LOOKS) {
-      for (const { colorway } of resolveLook(look)) {
-        expect(colorway.shot.lookId).toBe(look.id);
-      }
     }
   });
 
@@ -114,10 +111,10 @@ describe("getModelImage", () => {
 });
 
 describe("getGarmentImage", () => {
-  it("has a neutral garment cut-out with a hang point for every product", () => {
+  it("has a neutral front cut-out with a hang point for every product", () => {
     for (const product of PRODUCTS) {
       const image = getGarmentImage(product.slug);
-      expect(image.src).toBe(`/garments/${product.slug}.webp`);
+      expect(image.src).toBe(`/garments/${product.slug}-front.webp`);
       expect(image.width).toBeGreaterThan(0);
       for (const value of [image.hang.x, image.hang.y, image.hang.span]) {
         expect(value).toBeGreaterThanOrEqual(0);
@@ -126,8 +123,21 @@ describe("getGarmentImage", () => {
     }
   });
 
+  it("has a back view exactly when the product has a back photo", () => {
+    for (const product of PRODUCTS) {
+      expect(hasBackView(product.slug), product.slug).toBe(product.photos.back !== undefined);
+      if (product.photos.back) expect(getGarmentImage(product.slug, "back").src).toContain("-back.webp");
+    }
+  });
+
   it("throws for a product without a cut-out", () => {
     expect(() => getGarmentImage("nope")).toThrow(/nope/);
+    expect(() => getGarmentImage("bike-short", "back")).toThrow(/back/);
+  });
+
+  it("credits the photographers of a product's photos", () => {
+    expect(productPhotoCredits(getProduct("fleece-hoodie")!).map((c) => c.photographer)).toEqual(["MART PRODUCTION"]);
+    expect(productPhotoCredits(getProduct("bike-short")!)[0].site).toBe("Unsplash");
   });
 });
 

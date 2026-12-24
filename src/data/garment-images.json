@@ -1,112 +1,174 @@
 {
   "bike-short": {
-    "src": "/garments/bike-short.webp",
-    "width": 389,
-    "height": 140,
-    "hang": {
-      "x": 0.509,
-      "y": 0.0643,
-      "span": 0.9357
+    "front": {
+      "src": "/garments/bike-short-front.webp",
+      "width": 593,
+      "height": 203,
+      "hang": {
+        "x": 0.5084,
+        "y": 0.0493,
+        "span": 0.9494
+      }
     }
   },
   "cropped-zip": {
-    "src": "/garments/cropped-zip.webp",
-    "width": 709,
-    "height": 454,
-    "hang": {
-      "x": 0.4351,
-      "y": 0.1476,
-      "span": 0.5317
+    "front": {
+      "src": "/garments/cropped-zip-front.webp",
+      "width": 807,
+      "height": 532,
+      "hang": {
+        "x": 0.5012,
+        "y": 0.1466,
+        "span": 0.6283
+      }
+    }
+  },
+  "fine-knit": {
+    "front": {
+      "src": "/garments/fine-knit-front.webp",
+      "width": 1088,
+      "height": 1344,
+      "hang": {
+        "x": 0.6172,
+        "y": 0.0454,
+        "span": 0.5358
+      }
+    },
+    "back": {
+      "src": "/garments/fine-knit-back.webp",
+      "width": 993,
+      "height": 1468,
+      "hang": {
+        "x": 0.497,
+        "y": 0.0334,
+        "span": 0.7321
+      }
     }
   },
   "flare-jeans": {
-    "src": "/garments/flare-jeans.webp",
-    "width": 579,
-    "height": 667,
-    "hang": {
-      "x": 0.329,
-      "y": 0.0225,
-      "span": 0.6235
+    "front": {
+      "src": "/garments/flare-jeans-front.webp",
+      "width": 713,
+      "height": 817,
+      "hang": {
+        "x": 0.3275,
+        "y": 0.0196,
+        "span": 0.6269
+      }
     }
   },
   "fleece-hoodie": {
-    "src": "/garments/fleece-hoodie.webp",
-    "width": 509,
-    "height": 597,
-    "hang": {
-      "x": 0.4892,
-      "y": 0.0804,
-      "span": 0.5501
+    "front": {
+      "src": "/garments/fleece-hoodie-front.webp",
+      "width": 843,
+      "height": 1403,
+      "hang": {
+        "x": 0.5107,
+        "y": 0.1689,
+        "span": 0.5421
+      }
+    },
+    "back": {
+      "src": "/garments/fleece-hoodie-back.webp",
+      "width": 874,
+      "height": 1500,
+      "hang": {
+        "x": 0.4874,
+        "y": 0.2966,
+        "span": 0.5447
+      }
     }
   },
   "fleece-wide-pant": {
-    "src": "/garments/fleece-wide-pant.webp",
-    "width": 429,
-    "height": 919,
-    "hang": {
-      "x": 0.5128,
-      "y": 0.0185,
-      "span": 0.8345
-    }
-  },
-  "half-zip-knit": {
-    "src": "/garments/half-zip-knit.webp",
-    "width": 419,
-    "height": 444,
-    "hang": {
-      "x": 0.4606,
-      "y": 0.1239,
-      "span": 0.5346
+    "front": {
+      "src": "/garments/fleece-wide-pant-front.webp",
+      "width": 470,
+      "height": 1010,
+      "hang": {
+        "x": 0.5106,
+        "y": 0.0178,
+        "span": 0.8426
+      }
     }
   },
   "heavy-tee": {
-    "src": "/garments/heavy-tee.webp",
-    "width": 441,
-    "height": 651,
-    "hang": {
-      "x": 0.534,
-      "y": 0.0553,
-      "span": 0.5329
+    "front": {
+      "src": "/garments/heavy-tee-front.webp",
+      "width": 1032,
+      "height": 1391,
+      "hang": {
+        "x": 0.53,
+        "y": 0.0561,
+        "span": 0.5388
+      }
+    },
+    "back": {
+      "src": "/garments/heavy-tee-back.webp",
+      "width": 1061,
+      "height": 1500,
+      "hang": {
+        "x": 0.4382,
+        "y": 0.0594,
+        "span": 0.5406
+      }
     }
   },
   "oversized-tee": {
-    "src": "/garments/oversized-tee.webp",
-    "width": 482,
-    "height": 577,
-    "hang": {
-      "x": 0.6307,
-      "y": 0.0971,
-      "span": 0.5228
+    "front": {
+      "src": "/garments/oversized-tee-front.webp",
+      "width": 951,
+      "height": 1212,
+      "hang": {
+        "x": 0.4958,
+        "y": 0.052,
+        "span": 0.5289
+      }
+    },
+    "back": {
+      "src": "/garments/oversized-tee-back.webp",
+      "width": 1109,
+      "height": 1438,
+      "hang": {
+        "x": 0.4878,
+        "y": 0.0751,
+        "span": 0.606
+      }
     }
   },
   "straight-jeans": {
-    "src": "/garments/straight-jeans.webp",
-    "width": 352,
-    "height": 558,
-    "hang": {
-      "x": 0.4517,
-      "y": 0.0251,
-      "span": 0.8523
+    "front": {
+      "src": "/garments/straight-jeans-front.webp",
+      "width": 428,
+      "height": 679,
+      "hang": {
+        "x": 0.4556,
+        "y": 0.0221,
+        "span": 0.8692
+      }
     }
   },
   "utility-chino": {
-    "src": "/garments/utility-chino.webp",
-    "width": 383,
-    "height": 720,
-    "hang": {
-      "x": 0.4987,
-      "y": 0.0208,
-      "span": 0.9556
+    "front": {
+      "src": "/garments/utility-chino-front.webp",
+      "width": 532,
+      "height": 982,
+      "hang": {
+        "x": 0.4981,
+        "y": 0.0183,
+        "span": 0.9662
+      }
     }
   },
   "wide-trouser": {
-    "src": "/garments/wide-trouser.webp",
-    "width": 360,
-    "height": 854,
-    "hang": {
-      "x": 0.5181,
-      "y": 0.0199,
-      "span": 0.8194
+    "front": {
+      "src": "/garments/wide-trouser-front.webp",
+      "width": 559,
+      "height": 1349,
+      "hang": {
+        "x": 0.5161,
+        "y": 0.0156,
+        "span": 0.8354
+      }
     }
   }
 }

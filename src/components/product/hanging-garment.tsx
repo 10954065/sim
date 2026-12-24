@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from "react";
-import type { Product } from "@/data/catalog";
+import type { GarmentView, Product } from "@/data/catalog";
 import { cx } from "@/lib/cx";
 import { formatPrice, getGarmentImage } from "@/lib/catalog";
 import { HANGERS, hangLayout, type HangLayout, type HangerKind } from "@/lib/hanging";
@@ -13,6 +13,9 @@ type Props = {
   sizes: string;
   isEager?: boolean;
   hasTag?: boolean;
+  /** Back views float on their own: from behind, a hood hides the hanger's hook. */
+  hasHanger?: boolean;
+  view?: GarmentView;
   className?: string;
   style?: CSSProperties;
 };
@@ -24,8 +27,8 @@ export function hangerKindFor(product: Product): HangerKind {
 }
 
 /** Layout for a product's garment on its hanger (fractions of the hanging box). */
-export function productHangLayout(product: Product): HangLayout {
-  return hangLayout(getGarmentImage(product.slug), hangerKindFor(product));
+export function productHangLayout(product: Product, view: GarmentView = "front"): HangLayout {
+  return hangLayout(getGarmentImage(product.slug, view), hangerKindFor(product));
 }
 
 function HookPath() {
@@ -91,10 +94,21 @@ function ClipHanger({ gradientId }: { gradientId: string }) {
  * A garment hanging on a hanger, recolored to the colorway. Its root box is
  * sized by width; the hook sits at the very top so it can hang from a line.
  */
-export function HangingGarment({ product, hex, alt = "", sizes, isEager = false, hasTag = false, className, style }: Props) {
+export function HangingGarment({
+  product,
+  hex,
+  alt = "",
+  sizes,
+  isEager = false,
+  hasTag = false,
+  hasHanger = true,
+  view = "front",
+  className,
+  style,
+}: Props) {
   const gradientId = useId();
   const kind = hangerKindFor(product);
-  const layout = productHangLayout(product);
+  const layout = productHangLayout(product, view);
   const hanger = (
     <div
       className="pointer-events-none absolute"
@@ -106,17 +120,18 @@ export function HangingGarment({ product, hex, alt = "", sizes, isEager = false,
 
   return (
     <div className={cx("relative", className)} style={{ aspectRatio: String(layout.aspect), ...style }}>
-      {kind === "shoulder" && hanger}
+      {hasHanger && kind === "shoulder" && hanger}
       <GarmentImage
         productSlug={product.slug}
         hex={hex}
         alt={alt}
         sizes={sizes}
         isEager={isEager}
+        view={view}
         className="absolute inset-x-0"
         style={{ top: pct(layout.garment.top), height: pct(layout.garment.height) }}
       />
-      {kind === "clip" && hanger}
+      {hasHanger && kind === "clip" && hanger}
       {hasTag && (
         <div
           aria-hidden="true"

@@ -83,5 +83,7 @@ test("picking a garment off the rail opens it on its hanger", async ({ page }) =
   await page.goto("/shop");
   await page.getByRole("link", { name: "Fleece Hoodie, $88" }).click();
   await expect(page).toHaveURL(/\/product\/fleece-hoodie$/);
-  await expect(page.getByRole("img", { name: "Fleece Hoodie in Cloud" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Fleece Hoodie in Cloud, front" })).toBeVisible();
+  await page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name: "back" }).click();
+  await expect(page.getByRole("img", { name: "Fleece Hoodie in Cloud, back" })).toBeVisible();
 });

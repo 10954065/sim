@@ -8,10 +8,13 @@ const MAX_TILT_X = 8;
 const MAX_TILT_Y = 12;
 const MAX_SWING = 36;
 const SWING_PER_PX = 0.22;
+/** A drag at least this far sideways turns the garment around (when it has a back). */
+const SWIPE_PX = 70;
 
 type Props = {
   children: ReactNode;
   className?: string;
+  onSwipe?: (direction: 1 | -1) => void;
 };
 
 const clamp = (value: number, limit: number): number => Math.max(-limit, Math.min(limit, value));
@@ -20,7 +23,7 @@ const clamp = (value: number, limit: number): number => Math.max(-limit, Math.mi
  * Gives a flat photo depth: it floats, leans toward the pointer and swings like
  * a garment on a hanger when dragged, then springs back with a little wobble.
  */
-export function TiltStage({ children, className }: Props) {
+export function TiltStage({ children, className, onSwipe }: Props) {
   const isReducedMotion = useReducedMotion() ?? false;
   const tiltX = useMotionValue(0);
   const tiltY = useMotionValue(0);
@@ -32,8 +35,10 @@ export function TiltStage({ children, className }: Props) {
   );
   const shadowX = useTransform(rotateY, (degrees) => degrees * -1.4);
   const dragStartX = useRef<number | null>(null);
+  const lastX = useRef(0);
 
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    lastX.current = event.clientX;
     if (isReducedMotion) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const px = (event.clientX - rect.left) / rect.width - 0.5;
@@ -46,14 +51,23 @@ export function TiltStage({ children, className }: Props) {
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (isReducedMotion || event.button !== 0) return;
+    if (event.button !== 0) return;
     dragStartX.current = event.clientX;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    lastX.current = event.clientX;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Capture only keeps the drag going outside the stage; it works without it.
+    }
   }
 
   function release() {
+    const start = dragStartX.current;
     dragStartX.current = null;
     swing.set(0);
+    if (start !== null && onSwipe && Math.abs(lastX.current - start) >= SWIPE_PX) {
+      onSwipe(lastX.current > start ? 1 : -1);
+    }
   }
 
   function handlePointerLeave() {

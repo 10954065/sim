@@ -2,7 +2,9 @@ import {
   LOOKS,
   PRODUCTS,
   type Colorway,
+  type GarmentView,
   type Look,
+  type PhotoCredit,
   type Product,
 } from "@/data/catalog";
 import garmentImages from "@/data/garment-images.json";
@@ -30,14 +32,29 @@ export interface GarmentImage extends GarmentGeometry {
 export const MODEL_HEIGHT_PX = 1600;
 
 const MODEL_IMAGES: Readonly<Record<string, ModelImage>> = modelImages;
-const GARMENT_IMAGES: Readonly<Record<string, GarmentImage>> = garmentImages;
+const GARMENT_IMAGES: Readonly<Record<string, { front: GarmentImage; back?: GarmentImage }>> = garmentImages;
 
-export function getGarmentImage(productSlug: string): GarmentImage {
-  const image = GARMENT_IMAGES[productSlug];
+export function getGarmentImage(productSlug: string, view: GarmentView = "front"): GarmentImage {
+  const image = GARMENT_IMAGES[productSlug]?.[view];
   if (!image) {
-    throw new Error(`No garment image for "${productSlug}". Run "npm run garments" to create it.`);
+    throw new Error(`No ${view} garment image for "${productSlug}". Run "npm run garments" to create it.`);
   }
   return image;
+}
+
+export function hasBackView(productSlug: string): boolean {
+  return GARMENT_IMAGES[productSlug]?.back !== undefined;
+}
+
+/** Who took the photos a product's garment images come from (the look's photographer for "look:" sources). */
+export function productPhotoCredits(product: Product): readonly PhotoCredit[] {
+  const credits = [product.photos.front, product.photos.back].flatMap((photo) => {
+    if (!photo) return [];
+    if (photo.credit) return [photo.credit];
+    const look = getLook(photo.source.replace(/^look:/, ""));
+    return look ? [look.photo.credit] : [];
+  });
+  return [...new Map(credits.map((credit) => [credit.photographer, credit])).values()];
 }
 const productsBySlug = new Map(PRODUCTS.map((product) => [product.slug, product]));
 

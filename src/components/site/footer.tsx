@@ -1,10 +1,17 @@
 import Link from "next/link";
 import { BRAND } from "@/config/brand";
-import { LOOKS } from "@/data/catalog";
+import { LOOKS, PRODUCTS, type PhotoCredit } from "@/data/catalog";
 
-const photographers = [
-  ...new Map(LOOKS.map((look) => [look.photo.credit.profileUrl, look.photo.credit])).values(),
+const uniqueBy = (credits: readonly PhotoCredit[]): PhotoCredit[] => [
+  ...new Map(credits.map((credit) => [credit.photographer, credit])).values(),
 ];
+
+const photographers = uniqueBy(LOOKS.map((look) => look.photo.credit));
+const productPhotographers = uniqueBy(
+  PRODUCTS.flatMap((product) => [product.photos.front.credit, product.photos.back?.credit]).filter(
+    (credit): credit is PhotoCredit => credit !== undefined,
+  ),
+);
 
 export function Footer() {
   return (
@@ -40,14 +47,31 @@ export function Footer() {
             </a>{" "}
             by{" "}
             {photographers.map((credit, index) => (
-              <span key={credit.profileUrl}>
-                <a href={credit.profileUrl} target="_blank" rel="noopener noreferrer" className="text-ink hover:underline">
+              <span key={credit.photographer}>
+                <a href={credit.profileUrl ?? credit.photoUrl} target="_blank" rel="noopener noreferrer" className="text-ink hover:underline">
                   {credit.photographer}
                 </a>
                 {index < photographers.length - 2 ? ", " : index === photographers.length - 2 ? " and " : "."}
               </span>
             ))}
           </p>
+          {productPhotographers.length > 0 && (
+            <p className="mt-3 text-ink-soft">
+              Product photos from{" "}
+              <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer" className="underline">
+                Pexels
+              </a>{" "}
+              by{" "}
+              {productPhotographers.map((credit, index) => (
+                <span key={credit.photographer}>
+                  <a href={credit.profileUrl ?? credit.photoUrl} target="_blank" rel="noopener noreferrer" className="text-ink hover:underline">
+                    {credit.photographer}
+                  </a>
+                  {index < productPhotographers.length - 1 ? " and " : "."}
+                </span>
+              ))}
+            </p>
+          )}
         </div>
       </div>
       <p className="mx-auto max-w-[1600px] px-5 pb-8 text-xs text-ink-faint md:px-10">

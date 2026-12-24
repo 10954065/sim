@@ -1,35 +1,34 @@
 /**
- * Lifts each product's garment off its model (an "invisible mannequin" shot)
- * and writes a neutral grey version that the site recolors for every colorway.
+ * Lifts each product's garment off its photo (an "invisible mannequin" shot),
+ * front and back where a back photo exists, and writes neutral grey cut-outs
+ * that the site recolors for every colorway.
  *
  *   npm run garments                          every product
  *   npm run garments -- --only=fleece-hoodie  one product
  *   npm run garments -- --debug=C:/tmp/masks  also write the raw masks there
  *
- * Needs the model cut-outs from `npm run cutout`. A clothing-segmentation model
- * (downloaded once from Hugging Face) finds the garment; everything runs locally.
+ * Photos come from each product's photos in src/data/catalog.ts and are used at
+ * full resolution. A clothing-segmentation model (downloaded once from Hugging
+ * Face) finds the garment; background removal and segmentation run locally.
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { execFile } from "node:child_process";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { promisify } from "node:util";
 import { pipeline, RawImage, type ImageSegmentationPipeline } from "@huggingface/transformers";
 import sharp from "sharp";
-import { PRODUCTS, type Product } from "../src/data/catalog.ts";
+import { LOOKS, PRODUCTS, type GarmentView, type Product } from "../src/data/catalog.ts";
+import { ROOT, rasterImage, readRaster, type Raster } from "./lib/photos.mts";
 
 type Label = "Upper-clothes" | "Pants" | "Skirt" | "Dress" | "Belt";
 
-interface Extraction {
-  /** Look whose model wears the cleanest example of this garment. */
-  readonly from: string;
+interface Tuning {
   readonly labels: readonly Label[];
-  /** Keep only pixels whose hue falls in this range (degrees), e.g. to drop a top worn underneath. */
-  readonly hue?: readonly [number, number];
-  /** Repaint strongly colored pixels (0-1 saturation), e.g. jewellery lying on a grey tee. */
-  readonly maxSaturation?: number;
+  /** Drop pale, colorless pixels (a white top worn underneath), smoothed into one clean region. */
+  readonly dropPale?: boolean;
 }
 
 interface Hang {
-  /** Hook position and the width the hanger should span, as fractions of the image. */
   readonly x: number;
   readonly y: number;
   readonly span: number;
@@ -42,76 +41,83 @@ interface GarmentImage {
   readonly hang: Hang;
 }
 
-interface Raster {
-  readonly data: Uint8ClampedArray;
-  readonly width: number;
-  readonly height: number;
-}
+type GarmentViews = { front: GarmentImage; back?: GarmentImage };
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const MODELS_DIR = join(ROOT, "public", "models");
 const OUTPUT_DIR = join(ROOT, "public", "garments");
 const MANIFEST = join(ROOT, "src", "data", "garment-images.json");
 const SEGMENTATION_MODEL = "Xenova/segformer_b2_clothes";
 const TOP_LABELS: readonly Label[] = ["Upper-clothes"];
 const BOTTOM_LABELS: readonly Label[] = ["Pants", "Skirt", "Belt"];
+/** Never filled in: a face inside a hood is the hood's opening. Hair over a collar is painted over. */
+const OPEN_LABELS = new Set(["Face", "Sunglasses"]);
 const CLOSE_RADIUS = 0.006;
 const WAISTBAND_SHARE = 0.85;
 const MIN_PIECE_SHARE = 0.2;
 const PADDING_PX = 8;
+const MAX_OUTPUT_HEIGHT = 1500;
+const CUTOUT_CACHE = join(ROOT, ".cache", "cutouts");
+const CUTOUT_WORKER = join(ROOT, "scripts", "lib", "cutout-worker.mts");
+const run = promisify(execFile);
 
-/** Where each garment is taken from; anything not listed uses its first colorway's model. */
-const OVERRIDES: Readonly<Record<string, Partial<Extraction>>> = {
-  // The navy tee is the only one not covered by hands; the other colors are recolored from it.
-  "heavy-tee": { from: "look-06" },
-  "straight-jeans": { from: "look-06" },
+/**
+ * The person cut out of a photo. Background removal runs in its own process
+ * (its ONNX runtime clashes with the segmenter's) and is cached on disk.
+ */
+async function personFor(source: string): Promise<Raster> {
+  const cached = join(CUTOUT_CACHE, `${source.replace(/[^a-z0-9]+/gi, "-")}.png`);
+  try {
+    await access(cached);
+  } catch {
+    await run(process.execPath, ["--disable-warning=MODULE_TYPELESS_PACKAGE_JSON", CUTOUT_WORKER, source, cached], {
+      cwd: ROOT,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+  }
+  return readRaster(cached);
+}
+
+const TUNING: Readonly<Record<string, Partial<Tuning>>> = {
   // Keep the pink jacket and drop the white top worn under it.
-  "cropped-zip": { hue: [300, 359] },
-  // Paint out the necklace lying on the grey tee.
-  "oversized-tee": { maxSaturation: 0.28 },
+  "cropped-zip": { dropPale: true },
 };
 
-function extractionFor(product: Product): Extraction {
-  const override = OVERRIDES[product.slug] ?? {};
+function tuningFor(product: Product): Tuning {
+  const override = TUNING[product.slug] ?? {};
   return {
-    from: override.from ?? product.colorways[0].shot.lookId,
     labels: override.labels ?? (product.category === "tops" ? TOP_LABELS : BOTTOM_LABELS),
-    hue: override.hue,
-    maxSaturation: override.maxSaturation,
+    dropPale: override.dropPale,
   };
 }
 
-async function readRgba(file: string): Promise<Raster> {
-  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  return { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
+function sourceFor(product: Product, view: GarmentView): string | undefined {
+  const photo = product.photos[view];
+  if (!photo) return undefined;
+  if (!photo.source.startsWith("look:")) return photo.source;
+  const look = LOOKS.find((candidate) => candidate.id === photo.source.slice("look:".length));
+  if (!look) throw new Error(`${product.slug} ${view} photo points at unknown ${photo.source}`);
+  return look.photo.source;
 }
 
-async function segment(segmenter: ImageSegmentationPipeline, file: string, labels: readonly Label[]): Promise<Uint8Array> {
-  const flat = await sharp(file).flatten({ background: "#ffffff" }).png().toBuffer();
+async function segment(segmenter: ImageSegmentationPipeline, person: Raster, labels: readonly Label[]) {
+  const flat = await rasterImage(person).flatten({ background: "#ffffff" }).png().toBuffer();
   const image = await RawImage.fromBlob(new Blob([new Uint8Array(flat)], { type: "image/png" }));
   const results = await segmenter(image);
-  const masks = results.filter((result) => labels.includes(result.label as Label));
-  if (masks.length === 0) throw new Error(`No ${labels.join("/")} found in ${file}`);
-  const { width, height } = masks[0].mask;
-  const union = new Uint8Array(width * height);
-  for (const { mask } of masks) {
-    for (let i = 0; i < union.length; i++) if (mask.data[i * mask.channels] > 127) union[i] = 1;
+  const size = person.width * person.height;
+  const target = new Uint8Array(size);
+  const open = new Uint8Array(size);
+  for (const { label, mask } of results) {
+    const into = labels.includes(label as Label) ? target : OPEN_LABELS.has(label ?? "") ? open : null;
+    if (!into) continue;
+    for (let i = 0; i < size; i++) if (mask.data[i * mask.channels] > 127) into[i] = 1;
   }
-  return union;
+  if (!target.some((value) => value === 1)) throw new Error(`No ${labels.join("/")} found in the photo`);
+  return { target, open };
 }
 
-function saturationOf(r: number, g: number, b: number): number {
+function isPale(r: number, g: number, b: number): boolean {
   const max = Math.max(r, g, b);
-  return max === 0 ? 0 : (max - Math.min(r, g, b)) / max;
-}
-
-function hueOf(r: number, g: number, b: number): number {
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  if (max === min) return -1;
-  const d = max - min;
-  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return (h * 60 + 360) % 360;
+  const saturation = max === 0 ? 0 : (max - Math.min(r, g, b)) / max;
+  return saturation < 0.25 && 0.2126 * r + 0.7152 * g + 0.0722 * b > 140;
 }
 
 /** Square-window dilation or erosion of a binary mask (separable, so it stays fast). */
@@ -142,42 +148,7 @@ function morph(mask: Uint8Array, width: number, height: number, radius: number, 
   return pass(pass(mask, true), false);
 }
 
-/** Fills hole pixels with the average color of their filled neighbours, ring by ring. */
-function inpaint(rgba: Uint8ClampedArray, width: number, known: Uint8Array, holes: Uint8Array): void {
-  let pending = holes.reduce((count, value) => count + value, 0);
-  const isKnown = Uint8Array.from(known);
-  for (let pass = 0; pending > 0 && pass < 400; pass++) {
-    const filled: number[] = [];
-    for (let i = 0; i < holes.length; i++) {
-      if (!holes[i] || isKnown[i]) continue;
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      let n = 0;
-      for (const offset of [-1, 1, -width, width, -width - 1, -width + 1, width - 1, width + 1]) {
-        const j = i + offset;
-        if (j < 0 || j >= holes.length || !isKnown[j]) continue;
-        r += rgba[j * 4];
-        g += rgba[j * 4 + 1];
-        b += rgba[j * 4 + 2];
-        n++;
-      }
-      if (n === 0) continue;
-      rgba[i * 4] = r / n;
-      rgba[i * 4 + 1] = g / n;
-      rgba[i * 4 + 2] = b / n;
-      filled.push(i);
-    }
-    for (const i of filled) isKnown[i] = 1;
-    pending -= filled.length;
-    if (filled.length === 0) break;
-  }
-}
-
-/**
- * Keeps the large 8-connected regions (an open jacket has two halves) and drops
- * the stray specks the segmenter picked up.
- */
+/** Keeps the large 8-connected regions (an open jacket has two halves), dropping stray specks. */
 function mainComponents(mask: Uint8Array, width: number, height: number): Uint8Array {
   const labels = new Int32Array(mask.length);
   const queue = new Int32Array(mask.length);
@@ -262,20 +233,23 @@ function trimToWaistband(mask: Uint8Array, width: number, height: number): void 
   mask.fill(0, 0, waist * width);
 }
 
-/**
- * Garment mask: segmentation ∩ the cut-out's alpha, optional hue filter, largest
- * region only, then holes fully enclosed by the garment (hands, fingers) filled.
- */
-function garmentMask(model: Raster, segmentation: Uint8Array, extraction: Extraction, isBottom: boolean): { mask: Uint8Array; holes: Uint8Array } {
-  const { data, width, height } = model;
+/** Garment mask plus the holes (hands, fingers) to paint over; faces and hair stay open. */
+function garmentMask(person: Raster, target: Uint8Array, open: Uint8Array, tuning: Tuning, isBottom: boolean) {
+  const { data, width, height } = person;
+  // A pale top worn underneath must stay empty, never be filled back in. Smooth it so
+  // highlights on the garment and reflections on the top do not leave speckles.
+  let rejected: Uint8Array = new Uint8Array(width * height);
+  if (tuning.dropPale) {
+    for (let i = 0; i < rejected.length; i++) {
+      if (target[i] && isPale(data[i * 4], data[i * 4 + 1], data[i * 4 + 2])) rejected[i] = 1;
+    }
+    const smooth = Math.max(2, Math.round(height * 0.008));
+    rejected = morph(morph(rejected, width, height, smooth, false), width, height, smooth, true);
+    rejected = morph(morph(rejected, width, height, smooth * 2, true), width, height, smooth * 2, false);
+  }
   let raw: Uint8Array = new Uint8Array(width * height);
   for (let i = 0; i < raw.length; i++) {
-    if (!segmentation[i] || data[i * 4 + 3] < 32) continue;
-    if (extraction.hue) {
-      const hue = hueOf(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
-      if (hue < extraction.hue[0] || hue > extraction.hue[1]) continue;
-    }
-    raw[i] = 1;
+    if (target[i] && !rejected[i] && data[i * 4 + 3] >= 32) raw[i] = 1;
   }
   raw = mainComponents(raw, width, height);
   if (isBottom) trimToWaistband(raw, width, height);
@@ -288,15 +262,63 @@ function garmentMask(model: Raster, segmentation: Uint8Array, extraction: Extrac
   const holes = new Uint8Array(raw.length);
   const mask = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) {
-    const isFill = (sealed[i] && !raw[i]) || (enclosed[i] && data[i * 4 + 3] > 32);
-    const isJewellery =
-      raw[i] &&
-      extraction.maxSaturation !== undefined &&
-      saturationOf(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]) > extraction.maxSaturation;
-    holes[i] = isFill || isJewellery ? 1 : 0;
+    const isFill = !open[i] && !rejected[i] && ((sealed[i] && !raw[i]) || (enclosed[i] && data[i * 4 + 3] > 32));
+    holes[i] = isFill ? 1 : 0;
     mask[i] = raw[i] || holes[i] ? 1 : 0;
   }
-  return { mask, holes };
+  // Shave one pixel off the outline: it carries a light fringe from the photo's background.
+  return { mask: morph(mask, width, height, 1, false), holes };
+}
+
+/** Fills hole pixels with the average color of their filled neighbours, ring by ring. */
+function inpaint(rgba: Uint8ClampedArray, width: number, known: Uint8Array, holes: Uint8Array): void {
+  const isKnown = Uint8Array.from(known);
+  for (let pass = 0; pass < 600; pass++) {
+    const filled: number[] = [];
+    for (let i = 0; i < holes.length; i++) {
+      if (!holes[i] || isKnown[i]) continue;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let n = 0;
+      for (const offset of [-1, 1, -width, width, -width - 1, -width + 1, width - 1, width + 1]) {
+        const j = i + offset;
+        if (j < 0 || j >= holes.length || !isKnown[j]) continue;
+        r += rgba[j * 4];
+        g += rgba[j * 4 + 1];
+        b += rgba[j * 4 + 2];
+        n++;
+      }
+      if (n === 0) continue;
+      rgba[i * 4] = r / n;
+      rgba[i * 4 + 1] = g / n;
+      rgba[i * 4 + 2] = b / n;
+      filled.push(i);
+    }
+    if (filled.length === 0) break;
+    for (const i of filled) isKnown[i] = 1;
+  }
+}
+
+/** Maps luminance so mid-tones sit near white: multiplying by a color then gives that color with real folds. */
+function neutralize(rgba: Uint8ClampedArray, mask: Uint8Array): void {
+  const lum: number[] = [];
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i]) lum.push(0.2126 * rgba[i * 4] + 0.7152 * rgba[i * 4 + 1] + 0.0722 * rgba[i * 4 + 2]);
+  }
+  const sorted = Float64Array.from(lum).sort();
+  const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
+  const [low, mid, high] = [at(0.02), at(0.5), at(0.98)];
+  const map = (l: number): number => {
+    if (l <= mid) return 0.36 + 0.5 * Math.max(0, (l - low) / Math.max(1, mid - low));
+    return 0.86 + 0.14 * Math.min(1, (l - mid) / Math.max(1, high - mid));
+  };
+  for (let i = 0; i < mask.length; i++) {
+    const v = Math.round(255 * map(0.2126 * rgba[i * 4] + 0.7152 * rgba[i * 4 + 1] + 0.0722 * rgba[i * 4 + 2]));
+    rgba[i * 4] = v;
+    rgba[i * 4 + 1] = v;
+    rgba[i * 4 + 2] = v;
+  }
 }
 
 function bounds(mask: Uint8Array, width: number, height: number) {
@@ -319,31 +341,9 @@ function bounds(mask: Uint8Array, width: number, height: number) {
   return { left, top, width: Math.min(width, maxX + PADDING_PX + 1) - left, height: Math.min(height, maxY + PADDING_PX + 1) - top };
 }
 
-/** Maps luminance so mid-tones sit near white: multiplying by a color then gives that color with real folds. */
-function neutralize(rgba: Uint8ClampedArray, mask: Uint8Array): void {
-  const lum: number[] = [];
-  for (let i = 0; i < mask.length; i++) {
-    if (mask[i]) lum.push(0.2126 * rgba[i * 4] + 0.7152 * rgba[i * 4 + 1] + 0.0722 * rgba[i * 4 + 2]);
-  }
-  const sorted = Float64Array.from(lum).sort();
-  const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
-  const [low, mid, high] = [at(0.02), at(0.5), at(0.98)];
-  const map = (l: number): number => {
-    if (l <= mid) return 0.36 + 0.5 * Math.max(0, (l - low) / Math.max(1, mid - low));
-    return 0.86 + 0.14 * Math.min(1, (l - mid) / Math.max(1, high - mid));
-  };
-  for (let i = 0; i < mask.length; i++) {
-    const l = 0.2126 * rgba[i * 4] + 0.7152 * rgba[i * 4 + 1] + 0.0722 * rgba[i * 4 + 2];
-    const v = Math.round(255 * map(l));
-    rgba[i * 4] = v;
-    rgba[i * 4 + 1] = v;
-    rgba[i * 4 + 2] = v;
-  }
-}
-
 /** Hook point and hanger span from the garment's outline. */
 function measureHang(mask: Uint8Array, width: number, height: number, isTop: boolean): Hang {
-  const rowWidth = (y: number): [number, number, number] => {
+  const row = (y: number): [number, number, number] => {
     let first = -1;
     let last = -1;
     for (let x = 0; x < width; x++) {
@@ -354,17 +354,13 @@ function measureHang(mask: Uint8Array, width: number, height: number, isTop: boo
     return [first, last, first < 0 ? 0 : last - first];
   };
   let topRow = 0;
-  while (topRow < height && rowWidth(topRow)[2] === 0) topRow++;
+  while (topRow < height && row(topRow)[2] === 0) topRow++;
   let widest = 0;
-  for (let y = topRow; y < height; y++) widest = Math.max(widest, rowWidth(y)[2]);
+  for (let y = topRow; y < height; y++) widest = Math.max(widest, row(y)[2]);
+  let hangRow = isTop ? topRow : topRow + Math.round(height * 0.01);
   // Tops hang from the shoulders: the first row at least 55% as wide as the garment.
-  let hangRow = topRow;
-  if (isTop) {
-    while (hangRow < height && rowWidth(hangRow)[2] < widest * 0.55) hangRow++;
-  } else {
-    hangRow = topRow + Math.round(height * 0.01);
-  }
-  const [first, last, span] = rowWidth(hangRow);
+  if (isTop) while (hangRow < height && row(hangRow)[2] < widest * 0.55) hangRow++;
+  const [first, last, span] = row(hangRow);
   return {
     x: Number(((first + last) / 2 / width).toFixed(4)),
     y: Number((hangRow / height).toFixed(4)),
@@ -373,44 +369,50 @@ function measureHang(mask: Uint8Array, width: number, height: number, isTop: boo
 }
 
 async function writeMask(file: string, mask: Uint8Array, width: number, height: number) {
-  const pixels = Buffer.from(mask.map((value) => value * 255));
-  await sharp(pixels, { raw: { width, height, channels: 1 } }).png().toFile(file);
+  await sharp(Buffer.from(mask.map((value) => value * 255)), { raw: { width, height, channels: 1 } }).png().toFile(file);
 }
 
-async function extract(segmenter: ImageSegmentationPipeline, product: Product, debugDir?: string): Promise<GarmentImage> {
-  const extraction = extractionFor(product);
-  const modelFile = join(MODELS_DIR, `${extraction.from}.webp`);
-  const model = await readRgba(modelFile);
-  const segmentation = await segment(segmenter, modelFile, extraction.labels);
-  const { mask: fullMask, holes } = garmentMask(model, segmentation, extraction, product.category === "bottoms");
-  // Shave one pixel off the outline: it carries a light fringe from the photo's original background.
-  const mask = morph(fullMask, model.width, model.height, 1, false);
+async function extract(
+  segmenter: ImageSegmentationPipeline,
+  product: Product,
+  view: GarmentView,
+  source: string,
+  debugDir?: string,
+): Promise<GarmentImage> {
+  const tuning = tuningFor(product);
+  const isBottom = product.category === "bottoms";
+  const person = await personFor(source);
+  const { target, open } = await segment(segmenter, person, tuning.labels);
+  const { mask, holes } = garmentMask(person, target, open, tuning, isBottom);
 
-  const rgba = Uint8ClampedArray.from(model.data);
-  inpaint(rgba, model.width, mask.map((value, i) => (value && !holes[i] ? 1 : 0)), holes);
+  const rgba = Uint8ClampedArray.from(person.data);
+  inpaint(rgba, person.width, mask.map((value, i) => (value && !holes[i] ? 1 : 0)), holes);
   neutralize(rgba, mask);
-  for (let i = 0; i < mask.length; i++) rgba[i * 4 + 3] = mask[i] ? model.data[i * 4 + 3] || 255 : 0;
-  for (let i = 0; i < mask.length; i++) if (holes[i]) rgba[i * 4 + 3] = 255;
+  for (let i = 0; i < mask.length; i++) {
+    rgba[i * 4 + 3] = !mask[i] ? 0 : holes[i] ? 255 : person.data[i * 4 + 3];
+  }
 
-  const box = bounds(mask, model.width, model.height);
+  const box = bounds(mask, person.width, person.height);
   const cropped = new Uint8Array(box.width * box.height);
   for (let y = 0; y < box.height; y++) {
-    for (let x = 0; x < box.width; x++) cropped[y * box.width + x] = mask[(y + box.top) * model.width + x + box.left];
+    for (let x = 0; x < box.width; x++) cropped[y * box.width + x] = mask[(y + box.top) * person.width + x + box.left];
   }
-  const hang = measureHang(cropped, box.width, box.height, product.category === "tops");
+  const hang = measureHang(cropped, box.width, box.height, !isBottom);
 
-  const output = await sharp(Buffer.from(rgba), { raw: { width: model.width, height: model.height, channels: 4 } })
+  const output = await rasterImage({ data: rgba, width: person.width, height: person.height })
     .extract(box)
-    .webp({ quality: 88, alphaQuality: 95, effort: 5 })
+    .resize({ height: MAX_OUTPUT_HEIGHT, withoutEnlargement: true })
+    .webp({ quality: 90, alphaQuality: 95, effort: 5 })
     .toBuffer({ resolveWithObject: true });
-  await writeFile(join(OUTPUT_DIR, `${product.slug}.webp`), output.data);
+  const name = `${product.slug}-${view}`;
+  await writeFile(join(OUTPUT_DIR, `${name}.webp`), output.data);
 
   if (debugDir) {
     await mkdir(debugDir, { recursive: true });
-    await writeMask(join(debugDir, `${product.slug}-segmentation.png`), segmentation, model.width, model.height);
-    await writeMask(join(debugDir, `${product.slug}-holes.png`), holes, model.width, model.height);
+    await writeMask(join(debugDir, `${name}-mask.png`), mask, person.width, person.height);
+    await writeMask(join(debugDir, `${name}-holes.png`), holes, person.width, person.height);
   }
-  return { src: `/garments/${product.slug}.webp`, width: output.info.width, height: output.info.height, hang };
+  return { src: `/garments/${name}.webp`, width: output.info.width, height: output.info.height, hang };
 }
 
 async function main(): Promise<void> {
@@ -422,23 +424,34 @@ async function main(): Promise<void> {
   if (products.length === 0) throw new Error(`No product has the slug "${only}"`);
 
   await mkdir(OUTPUT_DIR, { recursive: true });
-  let manifest: Record<string, GarmentImage> = {};
+  let manifest: Record<string, GarmentViews> = {};
   try {
-    manifest = JSON.parse(await readFile(MANIFEST, "utf8")) as Record<string, GarmentImage>;
+    manifest = JSON.parse(await readFile(MANIFEST, "utf8")) as Record<string, GarmentViews>;
   } catch {
     manifest = {};
   }
 
   const segmenter = await pipeline("image-segmentation", SEGMENTATION_MODEL);
   for (const product of products) {
-    const started = performance.now();
-    const image = await extract(segmenter, product, debugDir);
-    manifest = { ...manifest, [product.slug]: image };
-    const seconds = ((performance.now() - started) / 1000).toFixed(1);
-    process.stdout.write(`${product.slug}: ${image.width}x${image.height} in ${seconds}s\n`);
+    const views: Partial<GarmentViews> = {};
+    for (const view of ["front", "back"] as const) {
+      const source = sourceFor(product, view);
+      if (!source) continue;
+      const started = performance.now();
+      views[view] = await extract(segmenter, product, view, source, debugDir);
+      const seconds = ((performance.now() - started) / 1000).toFixed(1);
+      process.stdout.write(`${product.slug} ${view}: ${views[view]?.width}x${views[view]?.height} in ${seconds}s\n`);
+    }
+    if (!views.front) throw new Error(`${product.slug} has no front photo`);
+    manifest = { ...manifest, [product.slug]: { front: views.front, ...(views.back ? { back: views.back } : {}) } };
   }
 
-  const sorted = Object.fromEntries(Object.entries(manifest).sort(([a], [b]) => a.localeCompare(b)));
+  const known = new Set(PRODUCTS.map((product) => product.slug));
+  const sorted = Object.fromEntries(
+    Object.entries(manifest)
+      .filter(([slug]) => known.has(slug))
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
   await writeFile(MANIFEST, `${JSON.stringify(sorted, null, 2)}\n`);
 }
 

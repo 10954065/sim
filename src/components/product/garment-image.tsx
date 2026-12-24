@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
+import type { GarmentView } from "@/data/catalog";
 import { cx } from "@/lib/cx";
 import { getGarmentImage } from "@/lib/catalog";
 
@@ -12,14 +13,15 @@ type Props = {
   className?: string;
   style?: CSSProperties;
   isEager?: boolean;
+  view?: GarmentView;
 };
 
 /**
  * A garment on its own, recolored live: a neutral grey cut-out multiplied by
  * the colorway color. Changing the color fades smoothly between colorways.
  */
-export function GarmentImage({ productSlug, hex, alt, sizes, className, style, isEager = false }: Props) {
-  const image = getGarmentImage(productSlug);
+export function GarmentImage({ productSlug, hex, alt, sizes, className, style, isEager = false, view = "front" }: Props) {
+  const image = getGarmentImage(productSlug, view);
   const mask = `url(${image.src})`;
 
   return (

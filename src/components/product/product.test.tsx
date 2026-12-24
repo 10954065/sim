@@ -35,9 +35,9 @@ describe("ProductView", () => {
 
   it("shows the garment on its own and recolors it for each colorway", async () => {
     renderProduct("heavy-tee");
-    expect(screen.getByRole("img", { name: "Heavyweight Tee in Black" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Heavyweight Tee in Black, front" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "Olive" }));
-    expect(screen.getByRole("img", { name: "Heavyweight Tee in Olive" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Heavyweight Tee in Olive, front" })).toBeInTheDocument();
     expect(screen.getAllByTestId("garment-tint")[0]).toHaveStyle({ backgroundColor: "#5d5a3c" });
   });
 
@@ -57,6 +57,20 @@ describe("ProductView", () => {
     renderProduct("heavy-tee");
     expect(screen.getByRole("link", { name: "Next piece: Next Piece" })).toHaveAttribute("href", "/product/next-piece");
     expect(screen.getByRole("link", { name: "All Black" })).toHaveAttribute("href", "/#look-01");
+  });
+
+  it("turns the garment around to show its back", async () => {
+    renderProduct("heavy-tee");
+    await userEvent.click(screen.getByRole("radio", { name: "back" }));
+    expect(await screen.findByRole("img", { name: "Heavyweight Tee in Black, back" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "front" }));
+    expect(await screen.findByRole("img", { name: "Heavyweight Tee in Black, front" })).toBeInTheDocument();
+  });
+
+  it("offers no turn for pieces photographed from the front only", () => {
+    renderProduct("bike-short");
+    expect(screen.queryByRole("radiogroup", { name: "View" })).not.toBeInTheDocument();
+    expect(screen.getByText("Drag to swing it on the hanger")).toBeInTheDocument();
   });
 
   it("hides the color dots for single-color products", () => {
